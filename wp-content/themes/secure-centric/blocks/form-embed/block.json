@@ -2,18 +2,19 @@
   "$schema": "https://schemas.wp.org/trunk/block.json",
   "apiVersion": 3,
   "name": "secure-centric/form-embed",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "title": "Interactive Defense Lead & Scoping Form",
   "category": "custom-blocks",
   "icon": "feedback",
-  "description": "Interactive defense contractor discovery and scoping consultation form with split info panel.",
+  "description": "Interactive defense contractor discovery, scoping consultation form, or checklist download with document mockup.",
   "keywords": [
     "form",
     "contact",
     "split",
     "lead",
     "scoping",
-    "defense"
+    "download",
+    "checklist"
   ],
   "textdomain": "secure-centric",
   "attributes": {
@@ -21,17 +22,29 @@
       "type": "string",
       "default": "split"
     },
+    "docBadge": {
+      "type": "string",
+      "default": "OFFICIAL DEFENSE CONTRACTOR WORKBOOK"
+    },
+    "docTitle": {
+      "type": "string",
+      "default": ""
+    },
+    "docSubnote": {
+      "type": "string",
+      "default": "Includes: Excel Scoring Engine + PDF Field Manual"
+    },
     "infoEyebrow": {
       "type": "string",
       "default": "// DIRECT ENGAGEMENT"
     },
     "infoTitle": {
       "type": "string",
-      "default": "Direct Access to Registered Practitioners"
+      "default": ""
     },
     "infoDesc": {
       "type": "string",
-      "default": "Every discovery call is led directly by an accredited Cyber AB Registered Practitioner (RP), not a generalist salesperson. We review your contract's DFARS 252.204-7012 clauses and help determine your exact scoping boundaries."
+      "default": ""
     },
     "phone": {
       "type": "string",
@@ -71,19 +84,19 @@
     },
     "formTitle": {
       "type": "string",
-      "default": "Get in touch"
+      "default": ""
     },
     "formSubtitle": {
       "type": "string",
-      "default": "Tell us a little about your company and our team will reach out."
+      "default": ""
     },
     "submitBtnText": {
       "type": "string",
-      "default": "Contact our team"
+      "default": "Download Free Checklist"
     },
     "privacyNote": {
       "type": "string",
-      "default": "We never share your details."
+      "default": "🔒 Strictly confidential. No spam guarantee."
     },
     "formId": {
       "type": "string",
@@ -95,11 +108,15 @@
     },
     "title": {
       "type": "string",
-      "default": "Book a 30-Minute Scoping Call"
+      "default": ""
     },
     "subtitle": {
       "type": "string",
-      "default": "Strictly confidential under Bilateral NDA. We review your CUI boundary and timeline."
+      "default": ""
+    },
+    "anchor": {
+      "type": "string",
+      "default": ""
     }
   },
   "supports": {

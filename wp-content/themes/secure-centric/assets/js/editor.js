@@ -3084,13 +3084,40 @@
               label: 'Form Layout',
               value: attributes.layout || 'split',
               options: [
-                { label: 'Split 2-Column (Left Info Panel + Form)', value: 'split' },
+                { label: 'Checklist / Lead Magnet Download (with Document Mock)', value: 'download' },
+                { label: 'Split 2-Column Contact Form (Left Info Panel + Form)', value: 'split' },
                 { label: 'Single Centered Card', value: 'card' }
               ],
-              onChange: function (val) { setAttributes({ layout: val }); }
+              onChange: function (val) {
+                const updates = { layout: val };
+                if (val === 'download' && !attributes.formId) {
+                  updates.formId = '102';
+                }
+                setAttributes(updates);
+              }
             })
           ),
-          (attributes.layout !== 'card') && el(
+          (attributes.layout === 'download') && el(
+            PanelBody,
+            { title: 'Document Preview Card (Left Column)', initialOpen: true },
+            el(TextControl, {
+              label: 'Document Badge',
+              value: attributes.docBadge !== undefined ? attributes.docBadge : 'OFFICIAL DEFENSE CONTRACTOR WORKBOOK',
+              onChange: function (val) { setAttributes({ docBadge: val }); }
+            }),
+            el(TextControl, {
+              label: 'Document Title',
+              value: attributes.docTitle !== undefined ? attributes.docTitle : '',
+              placeholder: 'e.g. The CMMC 2.0 Level 2 Compliance Checklist',
+              onChange: function (val) { setAttributes({ docTitle: val }); }
+            }),
+            el(TextControl, {
+              label: 'Document Subnote',
+              value: attributes.docSubnote !== undefined ? attributes.docSubnote : 'Includes: Excel Scoring Engine + PDF Field Manual',
+              onChange: function (val) { setAttributes({ docSubnote: val }); }
+            })
+          ),
+          (attributes.layout === 'split') && el(
             PanelBody,
             { title: 'Text Beside Form (Left Info Column)', initialOpen: true },
             el(TextControl, {
@@ -3141,7 +3168,7 @@
               onChange: function (val) { setAttributes({ locationNote: val }); }
             })
           ),
-          (attributes.layout !== 'card') && el(
+          (attributes.layout === 'split') && el(
             PanelBody,
             { title: 'Process Steps (' + currentSteps.length + ')', initialOpen: false },
             el(ToggleControl, {
