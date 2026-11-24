@@ -8,8 +8,8 @@
   function initBlocks() {
     if (!wp || !wp.blocks || !wp.element) return;
 
-    const { registerBlockType } = wp.blocks;
-    const { createElement: el, Fragment } = wp.element;
+    const origRegisterBlockType = wp.blocks.registerBlockType;
+    const { createElement: el, Fragment, useState, useRef, useEffect } = wp.element;
     const blockEditor = wp.blockEditor || wp.editor;
     const { InspectorControls, BlockControls, useBlockProps } = blockEditor;
     const { PanelBody, TextControl, TextareaControl, SelectControl, Button, RangeControl, CheckboxControl, ToggleControl } = wp.components;
@@ -65,6 +65,177 @@
     }
 
     /**
+     * Vertical Spacing Options for all Gutenberg Blocks
+     */
+    const SPACING_OPTIONS = [
+      { label: 'Default (Theme / Auto)', value: '' },
+      { label: 'None (0px)', value: '0' },
+      { label: 'Extra Tight (16px)', value: '16px' },
+      { label: 'Tight (24px)', value: '24px' },
+      { label: 'Compact (32px)', value: '32px' },
+      { label: 'Medium (48px)', value: '48px' },
+      { label: 'Normal / Standard (64px)', value: '64px' },
+      { label: 'Spacious (80px)', value: '80px' },
+      { label: 'Large (96px)', value: '96px' },
+      { label: 'Extra Large (120px)', value: '120px' },
+      { label: 'Huge (160px)', value: '160px' },
+      { label: 'Custom Value...', value: 'custom' }
+    ];
+
+    function renderBlockSpacingPanel(attributes, setAttributes) {
+      if (!attributes || !setAttributes) return null;
+
+      const spacingTop = attributes.spacingTop || '';
+      const spacingBottom = attributes.spacingBottom || '';
+      const spacingTopCustom = attributes.spacingTopCustom || '';
+      const spacingBottomCustom = attributes.spacingBottomCustom || '';
+      const spacingType = attributes.spacingType || 'padding';
+
+      const isCustomTop = spacingTop === 'custom' || (spacingTop !== '' && !SPACING_OPTIONS.some(function (o) { return o.value === spacingTop; }));
+      const isCustomBottom = spacingBottom === 'custom' || (spacingBottom !== '' && !SPACING_OPTIONS.some(function (o) { return o.value === spacingBottom; }));
+
+      const hasCustomSpacing = !!(spacingTop || spacingBottom || spacingTopCustom || spacingBottomCustom);
+
+      return el(
+        PanelBody,
+        {
+          key: 'panel-block-vertical-spacing',
+          title: 'Block Spacing (Above & Below)' + (hasCustomSpacing ? ' • Active' : ''),
+          initialOpen: false
+        },
+        el('p', { style: { fontSize: '12px', color: '#64748B', margin: '0 0 12px', lineHeight: 1.5 } },
+          'Adjust vertical breathing room above and below this block. Choose "None (0px)" to collapse gaps or larger values to increase spacing.'
+        ),
+        el(SelectControl, {
+          label: 'Space Above (Top Spacing)',
+          value: isCustomTop ? 'custom' : spacingTop,
+          options: SPACING_OPTIONS,
+          help: 'Vertical space above this block.',
+          onChange: function (val) {
+            if (val === 'custom') {
+              setAttributes({ spacingTop: 'custom' });
+            } else {
+              setAttributes({ spacingTop: val, spacingTopCustom: '' });
+            }
+          }
+        }),
+        isCustomTop ? el(TextControl, {
+          label: 'Custom Space Above',
+          value: spacingTopCustom || (spacingTop !== 'custom' ? spacingTop : ''),
+          placeholder: 'e.g. 20px, 4rem, 0, -20px',
+          help: 'Enter custom CSS value (px, rem, %, or negative value for margin).',
+          onChange: function (val) {
+            setAttributes({ spacingTop: 'custom', spacingTopCustom: val });
+          }
+        }) : null,
+        el('div', { style: { height: '8px' } }),
+        el(SelectControl, {
+          label: 'Space Below (Bottom Spacing)',
+          value: isCustomBottom ? 'custom' : spacingBottom,
+          options: SPACING_OPTIONS,
+          help: 'Vertical space below this block.',
+          onChange: function (val) {
+            if (val === 'custom') {
+              setAttributes({ spacingBottom: 'custom' });
+            } else {
+              setAttributes({ spacingBottom: val, spacingBottomCustom: '' });
+            }
+          }
+        }),
+        isCustomBottom ? el(TextControl, {
+          label: 'Custom Space Below',
+          value: spacingBottomCustom || (spacingBottom !== 'custom' ? spacingBottom : ''),
+          placeholder: 'e.g. 20px, 4rem, 0, -20px',
+          help: 'Enter custom CSS value (px, rem, %, or negative value for margin).',
+          onChange: function (val) {
+            setAttributes({ spacingBottom: 'custom', spacingBottomCustom: val });
+          }
+        }) : null,
+        el('div', { style: { height: '8px' } }),
+        el(SelectControl, {
+          label: 'Spacing Mode',
+          value: spacingType,
+          options: [
+            { label: 'Padding (Inner Height - Keeps background color seamless)', value: 'padding' },
+            { label: 'Margin (Outer Gap - Pushes adjacent blocks apart)', value: 'margin' },
+            { label: 'Both (Apply to both padding & margin)', value: 'both' }
+          ],
+          help: 'Use Padding for sections with dark/colored backgrounds so the color stays continuous.',
+          onChange: function (val) {
+            setAttributes({ spacingType: val });
+          }
+        }),
+        hasCustomSpacing ? el('div', { style: { marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #E2E8F0' } },
+          el(Button, {
+            isTertiary: true,
+            isSmall: true,
+            isDestructive: true,
+            onClick: function () {
+              setAttributes({
+                spacingTop: '',
+                spacingBottom: '',
+                spacingTopCustom: '',
+                spacingBottomCustom: '',
+                spacingType: 'padding'
+              });
+            }
+          }, 'Reset Spacing to Default')
+        ) : null
+      );
+    }
+
+    /**
+     * Intercept registerBlockType for all custom blocks to guarantee
+     * Block Spacing InspectorControls panel is attached to all custom blocks
+     */
+    function registerBlockType(name, settings) {
+      if (name && name.startsWith('secure-centric/')) {
+        const origEdit = settings.edit;
+        if (typeof origEdit === 'function') {
+          settings.edit = function (props) {
+            return el(
+              Fragment,
+              {},
+              origEdit(props),
+              el(
+                InspectorControls,
+                {},
+                renderBlockSpacingPanel(props.attributes, props.setAttributes)
+              )
+            );
+          };
+        }
+      }
+      return origRegisterBlockType(name, settings);
+    }
+
+    /**
+     * Higher-order component to inject Block Spacing panel into InspectorControls for non-custom blocks
+     */
+    if (wp.compose && wp.compose.createHigherOrderComponent && wp.hooks && wp.hooks.addFilter) {
+      const withBlockSpacing = wp.compose.createHigherOrderComponent(function (BlockEdit) {
+        return function (props) {
+          if (!props.name || props.name.startsWith('secure-centric/') || props.name.startsWith('core/null') || props.name === 'core/template-part') {
+            return el(BlockEdit, props);
+          }
+
+          return el(
+            Fragment,
+            {},
+            el(BlockEdit, props),
+            props.isSelected ? el(
+              InspectorControls,
+              {},
+              renderBlockSpacingPanel(props.attributes, props.setAttributes)
+            ) : null
+          );
+        };
+      }, 'withBlockSpacing');
+
+      wp.hooks.addFilter('editor.BlockEdit', 'secure-centric/with-block-spacing', withBlockSpacing);
+    }
+
+    /**
      * Helper to create standard block preview with ServerSideRender & Sidebar Controls
      */
     function isRepeaterField(field) {
@@ -74,6 +245,378 @@
         return true;
       }
       return false;
+    }
+
+    /**
+     * Determine if a field should render as a rich WYSIWYG editor
+     * ONLY true paragraph fields (p1..p9, or explicitly containing "paragraph" or "para")
+     * Subtitles, titles, headings, tags, descriptions, and repeaters are NOT WYSIWYG
+     */
+    function isWysiwygField(field) {
+      if (!field) return false;
+      if (field.type === 'wysiwyg') return true;
+      if (isRepeaterField(field)) return false;
+
+      var nm = (field.name || '').toLowerCase();
+      var lbl = (field.label || '').toLowerCase();
+
+      // NEVER make subtitle, title, heading, tag, eyebrow, or metadata fields WYSIWYG
+      if (
+        nm.indexOf('subtitle') !== -1 ||
+        nm.indexOf('title') !== -1 ||
+        nm.indexOf('heading') !== -1 ||
+        nm.indexOf('eyebrow') !== -1 ||
+        nm.indexOf('tag') !== -1 ||
+        nm.indexOf('label') !== -1 ||
+        lbl.indexOf('subtitle') !== -1 ||
+        lbl.indexOf('title') !== -1 ||
+        lbl.indexOf('heading') !== -1 ||
+        lbl.indexOf('tag') !== -1 ||
+        lbl.indexOf('eyebrow') !== -1 ||
+        nm === 'sub' ||
+        nm === 'sec_sub'
+      ) {
+        return false;
+      }
+
+      // Exclude JSON/data/id/url fields
+      if (
+        nm.endsWith('data') ||
+        nm.endsWith('json') ||
+        nm.endsWith('array') ||
+        nm.endsWith('items') ||
+        lbl.indexOf('json') !== -1 ||
+        lbl.indexOf('array') !== -1 ||
+        nm === 'colsdata' ||
+        nm === 'rowsdata' ||
+        nm === 'pointsdata' ||
+        nm === 'bulletsdata' ||
+        nm === 'ticksdata' ||
+        nm === 'familiesdata' ||
+        nm === 'tilesdata' ||
+        nm === 'linksdata' ||
+        nm === 'sourcesdata' ||
+        nm === 'stepsdata' ||
+        nm === 'statsdata' ||
+        nm === 'anchor' ||
+        nm === 'id' ||
+        nm === 'formid' ||
+        nm === 'ctaurl' ||
+        nm === 'url' ||
+        nm === 'linktext' ||
+        nm === 'btntext' ||
+        nm === 'icon' ||
+        nm === 'date' ||
+        nm === 'num'
+      ) {
+        return false;
+      }
+
+      // Explicit paragraph fields: p1..p9 (e.g. section-explainer paragraphs)
+      if (/^p[1-9]$/.test(field.name)) return true;
+
+      // Fields containing "paragraph" in name or label
+      if (nm.indexOf('paragraph') !== -1 || lbl.indexOf('paragraph') !== -1) return true;
+
+      // True paragraph body fields (e.g. "body" or "para")
+      if (nm === 'para' || nm === 'body' || nm === 'paragraphs') return true;
+
+      return false;
+    }
+
+    /**
+     * Rich WYSIWYG Control for WordPress Block Editor
+     * Features: Bold, Italic, Link (with automatic external target), Unlink, Bullet List, Numbered List, Clear, and Visual/Code toggle
+     */
+    function WysiwygControl(props) {
+      var label = props.label;
+      var value = props.value !== undefined && props.value !== null ? String(props.value) : '';
+      var onChange = props.onChange;
+      var help = props.help;
+      var rows = props.rows || 3;
+
+      var stateMode = useState('visual');
+      var mode = stateMode[0];
+      var setMode = stateMode[1];
+
+      var editorRef = useRef(null);
+      var isTypingRef = useRef(false);
+
+      // Convert plain text or markdown to visual HTML on load
+      function toVisualHtml(raw) {
+        if (!raw) return '';
+        var str = String(raw);
+        if (/<\s*(p|ul|ol|li|div|blockquote)\b[^>]*>/i.test(str)) {
+          return str;
+        }
+        str = str.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g, '<a href="$2">$1</a>');
+        str = str.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+        var lines = str.split(/\r?\n/);
+        var html = '';
+        var inList = false;
+        var listType = 'ul';
+        var pBuf = [];
+
+        function flushP() {
+          if (pBuf.length > 0) {
+            html += '<p>' + pBuf.join('<br>') + '</p>';
+            pBuf = [];
+          }
+        }
+        function closeList() {
+          if (inList) {
+            html += '</' + listType + '>';
+            inList = false;
+          }
+        }
+
+        lines.forEach(function (line) {
+          var trimmed = line.trim();
+          if (!trimmed) {
+            flushP();
+            closeList();
+            return;
+          }
+          if (/^[-*•]\s+(.*)$/.test(trimmed)) {
+            flushP();
+            if (!inList || listType !== 'ul') {
+              closeList();
+              html += '<ul>';
+              inList = true;
+              listType = 'ul';
+            }
+            html += '<li>' + trimmed.replace(/^[-*•]\s+/, '') + '</li>';
+          } else if (/^\d+[\.)]\s+(.*)$/.test(trimmed)) {
+            flushP();
+            if (!inList || listType !== 'ol') {
+              closeList();
+              html += '<ol>';
+              inList = true;
+              listType = 'ol';
+            }
+            html += '<li>' + trimmed.replace(/^\d+[\.)]\s+/, '') + '</li>';
+          } else {
+            closeList();
+            pBuf.push(trimmed);
+          }
+        });
+        flushP();
+        closeList();
+        return html || str;
+      }
+
+      useEffect(function () {
+        if (editorRef.current && !isTypingRef.current) {
+          var targetHtml = toVisualHtml(value);
+          if (editorRef.current.innerHTML !== targetHtml) {
+            editorRef.current.innerHTML = targetHtml;
+          }
+        }
+      }, [value, mode]);
+
+      function handleInput() {
+        if (!editorRef.current) return;
+        isTypingRef.current = true;
+        var html = editorRef.current.innerHTML;
+        if (html === '<p><br></p>' || html === '<br>' || html === '<p></p>') {
+          html = '';
+        }
+        onChange(html);
+      }
+
+      function handleBlur() {
+        isTypingRef.current = false;
+        handleInput();
+      }
+
+      function exec(cmd, arg) {
+        if (mode !== 'visual') return;
+        if (editorRef.current) {
+          editorRef.current.focus();
+        }
+        document.execCommand(cmd, false, arg || null);
+        handleInput();
+      }
+
+      function handleLink() {
+        if (mode !== 'visual') return;
+        if (editorRef.current) {
+          editorRef.current.focus();
+        }
+        var sel = window.getSelection();
+        var selectedText = '';
+        var defaultUrl = '';
+        if (sel && sel.rangeCount > 0) {
+          selectedText = sel.toString();
+          var node = sel.anchorNode;
+          while (node && node !== editorRef.current) {
+            if (node.nodeName === 'A') {
+              defaultUrl = node.getAttribute('href') || '';
+              break;
+            }
+            node = node.parentNode;
+          }
+        }
+
+        var url = window.prompt('Enter link URL (e.g. /cui/ or https://example.com):', defaultUrl);
+        if (url === null) return;
+        var trimmed = url.trim();
+        if (!trimmed) {
+          document.execCommand('unlink', false, null);
+          handleInput();
+          return;
+        }
+
+        var isExternal = /^https?:\/\//i.test(trimmed) && trimmed.indexOf('secure-centric.com') === -1;
+        var targetAttr = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+        var anchor = selectedText || trimmed;
+        var linkHtml = '<a href="' + encodeURI(trimmed).replace(/"/g, '&quot;') + '"' + targetAttr + '>' + anchor + '</a>';
+        document.execCommand('insertHTML', false, linkHtml);
+        handleInput();
+      }
+
+      var header = el(
+        'div',
+        { className: 'sc-wysiwyg-header' },
+        el('label', { className: 'sc-wysiwyg-label' }, label || 'Paragraph Content'),
+        el(
+          'div',
+          { className: 'sc-wysiwyg-tabs' },
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'sc-wysiwyg-tab-btn' + (mode === 'visual' ? ' is-active' : ''),
+              onClick: function () { if (mode !== 'visual') setMode('visual'); }
+            },
+            'Visual'
+          ),
+          el(
+            'button',
+            {
+              type: 'button',
+              className: 'sc-wysiwyg-tab-btn' + (mode === 'code' ? ' is-active' : ''),
+              onClick: function () { if (mode !== 'code') setMode('code'); }
+            },
+            'Code / Text'
+          )
+        )
+      );
+
+      var toolbar = mode === 'visual' ? el(
+        'div',
+        { className: 'sc-wysiwyg-toolbar' },
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'sc-wysiwyg-tool-btn',
+            title: 'Bold',
+            style: { fontWeight: '700' },
+            onMouseDown: function (e) { e.preventDefault(); exec('bold'); }
+          },
+          'B'
+        ),
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'sc-wysiwyg-tool-btn',
+            title: 'Italic',
+            style: { fontStyle: 'italic', fontFamily: 'serif' },
+            onMouseDown: function (e) { e.preventDefault(); exec('italic'); }
+          },
+          'I'
+        ),
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'sc-wysiwyg-tool-btn',
+            title: 'Insert Link',
+            style: { color: '#2F5BFF' },
+            onMouseDown: function (e) { e.preventDefault(); handleLink(); }
+          },
+          '🔗 Link'
+        ),
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'sc-wysiwyg-tool-btn',
+            title: 'Remove Link',
+            onMouseDown: function (e) { e.preventDefault(); exec('unlink'); }
+          },
+          'Unlink'
+        ),
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'sc-wysiwyg-tool-btn',
+            title: 'Bullet List',
+            onMouseDown: function (e) { e.preventDefault(); exec('insertUnorderedList'); }
+          },
+          '• List'
+        ),
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'sc-wysiwyg-tool-btn',
+            title: 'Numbered List',
+            onMouseDown: function (e) { e.preventDefault(); exec('insertOrderedList'); }
+          },
+          '1. List'
+        ),
+        el(
+          'button',
+          {
+            type: 'button',
+            className: 'sc-wysiwyg-tool-btn',
+            title: 'Clear Formatting',
+            style: { color: '#64748b' },
+            onMouseDown: function (e) { e.preventDefault(); exec('removeFormat'); }
+          },
+          'Clear'
+        )
+      ) : null;
+
+      var body = mode === 'visual' ? el(
+        'div',
+        {
+          ref: editorRef,
+          className: 'sc-wysiwyg-visual-area',
+          contentEditable: true,
+          suppressContentEditableWarning: true,
+          onInput: handleInput,
+          onBlur: handleBlur,
+          onKeyUp: handleInput
+        }
+      ) : el(
+        TextareaControl,
+        {
+          value: value,
+          rows: rows,
+          onChange: function (newVal) {
+            isTypingRef.current = false;
+            onChange(newVal);
+          }
+        }
+      );
+
+      var helpText = help || 'Visual WYSIWYG editor: use toolbar buttons to add links, bold text, or bullet lists.';
+      var helpEl = el('p', { className: 'sc-wysiwyg-help' }, helpText);
+
+      return el(
+        'div',
+        { className: 'sc-wysiwyg-wrapper' },
+        header,
+        toolbar,
+        body,
+        helpEl
+      );
     }
 
     function renderSmartRepeater(field, rawVal, onChange) {
@@ -207,11 +750,21 @@
                   displayVal = '';
                 }
 
+                if (isContentField) {
+                  return el(WysiwygControl, {
+                    key: 'f-' + k + '-' + idx,
+                    label: prettyLabel,
+                    value: displayVal,
+                    rows: 6,
+                    onChange: function (v) { updateItemProp(idx, k, v); }
+                  });
+                }
+
                 return isLong ? el(TextareaControl, {
                   key: 'f-' + k + '-' + idx,
-                  label: prettyLabel + (isContentField ? ' (Supports multiple paragraphs, HTML & checklists ✓, -)' : ''),
+                  label: prettyLabel,
                   value: displayVal,
-                  rows: isContentField ? 6 : 3,
+                  rows: 3,
                   onChange: function (v) { updateItemProp(idx, k, v); }
                 }) : el(TextControl, {
                   key: 'f-' + k + '-' + idx,
@@ -282,82 +835,98 @@
             }
           };
 
-          const inspectorControls = config.panels ? el(
-            InspectorControls,
-            {},
-            config.panels.map(function (panel, pIdx) {
-              return el(
-                PanelBody,
-                {
-                  key: 'panel-' + pIdx,
-                  title: (panel.title || '').replace(/\s*\(JSON\)/gi, ''),
-                  initialOpen: panel.initialOpen !== undefined ? panel.initialOpen : (pIdx === 0)
-                },
-                panel.fields.map(function (field, fIdx) {
-                  const val = attributes[field.name] !== undefined ? attributes[field.name] : (field.default || '');
-                  const cleanLabel = (field.label || '').replace(/\s*\(JSON\)/gi, '').replace(/\s*JSON\s*Array/gi, '');
-                  const fieldLabel = (field.name === 'eyebrow' || field.name.toLowerCase().indexOf('eyebrow') !== -1) ? 'Tag' : cleanLabel;
+          const allPanels = config.panels ? config.panels.map(function (panel, pIdx) {
+            return el(
+              PanelBody,
+              {
+                key: 'panel-' + pIdx,
+                title: (panel.title || '').replace(/\s*\(JSON\)/gi, ''),
+                initialOpen: panel.initialOpen !== undefined ? panel.initialOpen : (pIdx === 0)
+              },
+              panel.fields.map(function (field, fIdx) {
+                const val = attributes[field.name] !== undefined ? attributes[field.name] : (field.default || '');
+                const cleanLabel = (field.label || '').replace(/\s*\(JSON\)/gi, '').replace(/\s*JSON\s*Array/gi, '');
+                const fieldLabel = (field.name === 'eyebrow' || field.name.toLowerCase().indexOf('eyebrow') !== -1) ? 'Tag' : cleanLabel;
 
-                  if (isRepeaterField(field)) {
-                    return renderSmartRepeater(field, val, function (newVal) {
+                if (isRepeaterField(field)) {
+                  return renderSmartRepeater(field, val, function (newVal) {
+                    const upd = {};
+                    upd[field.name] = newVal;
+                    setAttributes(upd);
+                  });
+                } else if (field.type === 'select') {
+                  const selectOptions = typeof field.options === 'function' ? field.options() : (field.options || (field.name === 'formId' ? getForminatorOptions() : []));
+                  return el(SelectControl, {
+                    key: 'field-' + field.name + '-' + fIdx,
+                    label: fieldLabel,
+                    value: val,
+                    options: selectOptions,
+                    help: field.help || '',
+                    onChange: function (newVal) {
                       const upd = {};
                       upd[field.name] = newVal;
                       setAttributes(upd);
-                    });
-                  } else if (field.type === 'select') {
-                    const selectOptions = typeof field.options === 'function' ? field.options() : (field.options || (field.name === 'formId' ? getForminatorOptions() : []));
-                    return el(SelectControl, {
-                      key: 'field-' + field.name + '-' + fIdx,
-                      label: fieldLabel,
-                      value: val,
-                      options: selectOptions,
-                      help: field.help || '',
-                      onChange: function (newVal) {
-                        const upd = {};
-                        upd[field.name] = newVal;
-                        setAttributes(upd);
-                      }
-                    });
-                  } else if (field.type === 'textarea') {
-                    return el(TextareaControl, {
-                      key: 'field-' + field.name + '-' + fIdx,
-                      label: fieldLabel,
-                      value: val,
-                      rows: field.rows || 3,
-                      onChange: function (newVal) {
-                        const upd = {};
-                        upd[field.name] = newVal;
-                        setAttributes(upd);
-                      }
-                    });
-                  } else if (field.type === 'checkbox') {
-                    return CheckboxControl ? el(CheckboxControl, {
-                      key: 'field-' + field.name + '-' + fIdx,
-                      label: fieldLabel,
-                      checked: !!val,
-                      help: field.help || '',
-                      onChange: function (newVal) {
-                        const upd = {};
-                        upd[field.name] = newVal;
-                        setAttributes(upd);
-                      }
-                    }) : null;
-                  } else {
-                    return el(TextControl, {
-                      key: 'field-' + field.name + '-' + fIdx,
-                      label: fieldLabel,
-                      value: val,
-                      onChange: function (newVal) {
-                        const upd = {};
-                        upd[field.name] = newVal;
-                        setAttributes(upd);
-                      }
-                    });
-                  }
-                })
-              );
-            })
-          ) : null;
+                    }
+                  });
+                } else if (isWysiwygField(field)) {
+                  return el(WysiwygControl, {
+                    key: 'field-' + field.name + '-' + fIdx,
+                    label: fieldLabel,
+                    value: val,
+                    rows: field.rows || 3,
+                    help: field.help || '',
+                    onChange: function (newVal) {
+                      const upd = {};
+                      upd[field.name] = newVal;
+                      setAttributes(upd);
+                    }
+                  });
+                } else if (field.type === 'textarea') {
+                  return el(TextareaControl, {
+                    key: 'field-' + field.name + '-' + fIdx,
+                    label: fieldLabel,
+                    value: val,
+                    rows: field.rows || 3,
+                    help: field.help || '',
+                    onChange: function (newVal) {
+                      const upd = {};
+                      upd[field.name] = newVal;
+                      setAttributes(upd);
+                    }
+                  });
+                } else if (field.type === 'checkbox') {
+                  return CheckboxControl ? el(CheckboxControl, {
+                    key: 'field-' + field.name + '-' + fIdx,
+                    label: fieldLabel,
+                    checked: !!val,
+                    help: field.help || '',
+                    onChange: function (newVal) {
+                      const upd = {};
+                      upd[field.name] = newVal;
+                      setAttributes(upd);
+                    }
+                  }) : null;
+                } else {
+                  return el(TextControl, {
+                    key: 'field-' + field.name + '-' + fIdx,
+                    label: fieldLabel,
+                    value: val,
+                    onChange: function (newVal) {
+                      const upd = {};
+                      upd[field.name] = newVal;
+                      setAttributes(upd);
+                    }
+                  });
+                }
+              })
+            );
+          }) : [];
+
+          const inspectorControls = el(
+            InspectorControls,
+            {},
+            allPanels
+          );
 
           const previewElement = ServerSideRender ? el(ServerSideRender, {
             block: blockName,
@@ -437,6 +1006,8 @@
                 { label: 'Center Layout (About Us & Centered Hero)', value: 'center' },
                 { label: 'Guide Layout (Pillar Knowledge Base)', value: 'guide' },
                 { label: 'Resource / Checklist Download Layout', value: 'resource' },
+                { label: 'Free CUI Identification Session Layout', value: 'cui-session' },
+                { label: 'Landing Page Layout', value: 'landing' },
                 { label: 'ICP Situation Selector Layout', value: 'icp' }
               ],
               help: 'Select the hero layout style for this page.',
@@ -645,6 +1216,121 @@
             })
           )
         );
+
+        // Panel 2b: Checklist Bullets & Trust Credentials (Resource, CUI Session & Landing layouts)
+        if (isResourceLayout || (attributes.bulletsData && attributes.bulletsData.length > 2)) {
+          const defaultHeroBullets = (layout === 'cui-session' || layout === 'landing') ? [
+            { title: '', desc: 'Understand whether you have CUI or FCI in your contracts and environment' },
+            { title: '', desc: 'See where CUI is likely showing up in your business' },
+            { title: '', desc: 'Get a written summary with next steps, plus a draft to send your customers' }
+          ] : [
+            { title: 'Assessor-Defensible Format:', desc: 'Fully aligned with NIST SP 800-171 Rev 2 & 32 CFR Part 170 CMMC Level 2 objectives.' },
+            { title: 'Pre-Built Evidence Mapping:', desc: 'Detailed assessment methods, evidence artifact references, and responsible owner assignments.' },
+            { title: 'Cyber AB RPO Reviewed:', desc: 'Maintained by certified Registered Practitioners who guide defense subcontractors through live C3PAO audits.' }
+          ];
+
+          let heroBullets = safeParseJsonArray(attributes.bulletsData, defaultHeroBullets);
+
+          heroBullets = heroBullets.map(function (b) {
+            if (typeof b === 'string') return { title: '', desc: b };
+            return { title: b.title || '', desc: b.desc || '' };
+          });
+
+          function updateHeroBullets(newList) {
+            setAttributes({ bulletsData: JSON.stringify(newList) });
+          }
+
+          function updateHeroBulletItem(index, key, val) {
+            const next = heroBullets.slice();
+            next[index] = Object.assign({}, next[index], { [key]: val });
+            updateHeroBullets(next);
+          }
+
+          function addHeroBulletItem() {
+            const next = heroBullets.concat([{ title: '', desc: '' }]);
+            updateHeroBullets(next);
+          }
+
+          function removeHeroBulletItem(index) {
+            const next = heroBullets.filter(function (_, i) { return i !== index; });
+            updateHeroBullets(next);
+          }
+
+          const defaultTrustText = (layout === 'cui-session' || layout === 'landing')
+            ? '🛡️ Cyber AB Registered Provider Organization • 200+ companies from the DIB have worked with us • 100% audit pass rate'
+            : '🔒 100% Confidential • Never Shared • Direct Download';
+
+          panels.push(
+            el(
+              PanelBody,
+              { title: 'Checklist Bullets & Trust Credentials', initialOpen: true },
+              el('p', { style: { fontSize: '12px', color: '#64748B', margin: '0 0 14px', lineHeight: 1.5 } },
+                'Edit the checkmark bullet points and bottom credentials / trust line in the left column.'
+              ),
+              el('strong', { style: { display: 'block', fontSize: '12px', color: '#0F172A', marginBottom: '8px' } },
+                'Checklist Items (' + heroBullets.length + ')'
+              ),
+              heroBullets.map(function (bullet, idx) {
+                return el('div', {
+                  key: 'hero-bullet-' + idx,
+                  style: {
+                    background: '#F8FAFC',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '8px',
+                    padding: '12px',
+                    marginBottom: '12px'
+                  }
+                },
+                  el('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' } },
+                    el('strong', { style: { fontSize: '12px', color: '#0F172A' } }, 'Item ' + (idx + 1)),
+                    el(Button, {
+                      isDestructive: true,
+                      isSmall: true,
+                      onClick: function () { removeHeroBulletItem(idx); }
+                    }, 'Remove')
+                  ),
+                  el(TextControl, {
+                    label: 'Bold Prefix / Title (Optional)',
+                    value: bullet.title,
+                    placeholder: 'e.g. Assessor-Defensible Format:',
+                    onChange: function (val) { updateHeroBulletItem(idx, 'title', val); }
+                  }),
+                  el(TextareaControl, {
+                    label: 'Description / Bullet Text',
+                    value: bullet.desc,
+                    rows: 2,
+                    placeholder: 'Enter bullet text...',
+                    onChange: function (val) { updateHeroBulletItem(idx, 'desc', val); }
+                  })
+                );
+              }),
+              el(Button, {
+                isSecondary: true,
+                style: { width: '100%', justifyContent: 'center', marginBottom: '18px' },
+                onClick: addHeroBulletItem
+              }, '+ Add Checklist Item'),
+              el('hr', { style: { margin: '14px 0', border: 'none', borderTop: '1px solid #E2E8F0' } }),
+              el('strong', { style: { display: 'block', fontSize: '12px', color: '#0F172A', marginBottom: '4px' } },
+                'Footer Trust / Credentials Line'
+              ),
+              el('p', { style: { fontSize: '11px', color: '#64748B', margin: '0 0 10px', lineHeight: 1.4 } },
+                'Separate items with " • " (bullet symbol). Example: 🛡️ Cyber AB Registered Provider Organization • 200+ companies from the DIB have worked with us • 100% audit pass rate'
+              ),
+              el(TextareaControl, {
+                label: 'Trust Line Text',
+                rows: 2,
+                value: attributes.footerTrustText !== undefined ? attributes.footerTrustText : defaultTrustText,
+                placeholder: defaultTrustText,
+                onChange: function (val) { setAttributes({ footerTrustText: val }); }
+              }),
+              el(ToggleControl, {
+                label: 'Show Trust Credentials Line',
+                checked: attributes.showFooterTrust !== undefined ? attributes.showFooterTrust : true,
+                onChange: function (val) { setAttributes({ showFooterTrust: val }); }
+              })
+            )
+          );
+        }
 
         // Panel 3: CTA Buttons
         panels.push(
@@ -994,13 +1680,36 @@
           );
         }
 
-        // Panel 7: Resource Checklist Download Controls (for Resource Layout)
+        // Panel 7: Resource / CUI Booking Form Settings
         if (isResourceLayout) {
           panels.push(
             el(
               PanelBody,
-              { title: 'Checklist Download Form Settings', initialOpen: true },
-              el(SelectControl, {
+              { title: (layout === 'cui-session' || layout === 'landing') ? 'Right-Hand Booking Form Settings' : 'Checklist Download Form Settings', initialOpen: true },
+              (layout === 'cui-session' || layout === 'landing') ? el(Fragment, {},
+                el(TextControl, {
+                  label: 'Card Title',
+                  value: attributes.quizTitle !== undefined ? attributes.quizTitle : 'Book your free CUI identification session',
+                  onChange: function (val) { setAttributes({ quizTitle: val }); }
+                }),
+                el(TextControl, {
+                  label: 'Submit Button Text',
+                  value: attributes.primaryBtnText !== undefined ? attributes.primaryBtnText : 'Check my CUI',
+                  onChange: function (val) { setAttributes({ primaryBtnText: val }); }
+                }),
+                el(TextControl, {
+                  label: 'Booking Redirect URL',
+                  value: attributes.primaryBtnUrl !== undefined ? attributes.primaryBtnUrl : 'https://api.leadconnectorhq.com/widget/booking/eVwMlhdbXuKhKkkYMGa1',
+                  onChange: function (val) { setAttributes({ primaryBtnUrl: val }); }
+                }),
+                el(SelectControl, {
+                  label: 'Select Forminator Form (Optional override)',
+                  value: attributes.formId !== undefined && attributes.formId !== '' ? String(attributes.formId) : '',
+                  options: [ { label: '-- Use Built-in 3-Field Booking Form --', value: '' } ].concat(getForminatorOptions().filter(function(o){ return o.value !== ''; })),
+                  help: 'By default, the built-in 3-field booking form (Name, Email, Company) is displayed and directs to your booking link.',
+                  onChange: function (val) { setAttributes({ formId: val }); }
+                })
+              ) : el(SelectControl, {
                 label: 'Select Forminator Download Form',
                 value: attributes.formId !== undefined && attributes.formId !== '' ? String(attributes.formId) : '102',
                 options: getForminatorOptions(),
@@ -1888,11 +2597,11 @@
             { name: 'headingLevel', label: 'Heading Level (H2 or H3)', type: 'select', options: [{ label: 'H2 (Default Section Title)', value: 'h2' }, { label: 'H3 (Subsection below Heading module)', value: 'h3' }], default: 'h2' },
             { name: 'eyebrow', label: 'Tag', default: '' },
             { name: 'title', label: 'Title', default: 'What is CMMC compliance?' },
-            { name: 'p1', label: 'Paragraph 1', type: 'textarea', rows: 3, default: 'CMMC (Cybersecurity Maturity Model Certification) is the Department of War standard ensuring defense subcontractors safeguard Federal Contract Information (FCI) and Controlled Unclassified Information (CUI).' },
-            { name: 'p2', label: 'Paragraph 2', type: 'textarea', rows: 3, default: 'Under 32 CFR Part 170 and DFARS 252.204-7021, all contractors handling CUI must achieve Level 2 compliance against the 110 requirements of NIST SP 800-171 Rev 2 before contract award.' },
-            { name: 'p3', label: 'Paragraph 3', type: 'textarea', rows: 3, default: 'Our Cyber AB Registered Practitioners conduct on-site facility walkthroughs, map exact CUI boundaries, guide technical remediation, and co-author your assessor-ready System Security Plan (SSP).' },
-            { name: 'p4', label: 'Paragraph 4', type: 'textarea', rows: 3, default: '' },
-            { name: 'p5', label: 'Paragraph 5', type: 'textarea', rows: 3, default: '' },
+            { name: 'p1', label: 'Paragraph 1', type: 'textarea', rows: 3, help: 'Visual WYSIWYG editor: use toolbar buttons to add links, bold text, or bullet lists.', default: 'CMMC (Cybersecurity Maturity Model Certification) is the Department of War standard ensuring defense subcontractors safeguard Federal Contract Information (FCI) and Controlled Unclassified Information (CUI).' },
+            { name: 'p2', label: 'Paragraph 2', type: 'textarea', rows: 3, help: 'Visual WYSIWYG editor: use toolbar buttons to add links, bold text, or bullet lists.', default: 'Under 32 CFR Part 170 and DFARS 252.204-7021, all contractors handling CUI must achieve Level 2 compliance against the 110 requirements of NIST SP 800-171 Rev 2 before contract award.' },
+            { name: 'p3', label: 'Paragraph 3', type: 'textarea', rows: 3, help: 'Visual WYSIWYG editor: use toolbar buttons to add links, bold text, or bullet lists.', default: 'Our Cyber AB Registered Practitioners conduct on-site facility walkthroughs, map exact CUI boundaries, guide technical remediation, and co-author your assessor-ready System Security Plan (SSP).' },
+            { name: 'p4', label: 'Paragraph 4', type: 'textarea', rows: 3, help: 'Visual WYSIWYG editor: use toolbar buttons to add links, bold text, or bullet lists.', default: '' },
+            { name: 'p5', label: 'Paragraph 5', type: 'textarea', rows: 3, help: 'Visual WYSIWYG editor: use toolbar buttons to add links, bold text, or bullet lists.', default: '' },
             { name: 'ctaText', label: 'CTA Button Text (Optional)', default: '' },
             { name: 'ctaUrl', label: 'CTA Button URL', default: 'https://api.leadconnectorhq.com/widget/booking/nZAjs4Kt86aEyfpwhcll' }
           ]
@@ -5319,6 +6028,356 @@
             { name: 'videosChannelText', label: 'YouTube Channel Link Text', default: 'All videos on YouTube →' },
             { name: 'videosChannelUrl', label: 'YouTube Channel URL', default: 'https://www.youtube.com/@Secure-CentricCMMC/videos' },
             { name: 'videosData', label: 'Videos List', type: 'repeater' }
+          ]
+        }
+      ]
+    });
+
+    // =========================================================================
+    // BLOG SUITE CUSTOM BLOCKS REGISTRATION
+    // =========================================================================
+    const InnerBlocksComponent = blockEditor ? blockEditor.InnerBlocks : null;
+
+    if (InnerBlocksComponent) {
+      registerBlockType('secure-centric/blog-layout', {
+        title: 'Blog Layout & Sidebar',
+        icon: 'columns',
+        category: 'custom-blocks',
+        edit: function (props) {
+          const blockProps = useBlockProps ? useBlockProps({ className: 'sc-blog-layout-editor' }) : {};
+          return el(Fragment, {},
+            el(InspectorControls, {},
+              el(PanelBody, { title: 'Sidebar Promo Settings' },
+                el(TextControl, {
+                  label: 'Promo Card Title',
+                  value: props.attributes.promoTitle,
+                  onChange: function(v) { props.setAttributes({ promoTitle: v }); }
+                }),
+                el(TextControl, {
+                  label: 'Promo Card Subtitle',
+                  value: props.attributes.promoDesc,
+                  onChange: function(v) { props.setAttributes({ promoDesc: v }); }
+                }),
+                el(TextControl, {
+                  label: 'Promo Button Text',
+                  value: props.attributes.promoBtnText,
+                  onChange: function(v) { props.setAttributes({ promoBtnText: v }); }
+                }),
+                el(TextControl, {
+                  label: 'Promo Button URL',
+                  value: props.attributes.promoBtnUrl,
+                  onChange: function(v) { props.setAttributes({ promoBtnUrl: v }); }
+                })
+              )
+            ),
+            el('section', Object.assign({}, blockProps, { className: 'sc-blog-body-section sc-blog-layout-editor-wrap' }),
+              el('div', { className: 'sc-blog-layout-container' },
+                el('aside', { className: 'sc-blog-sidebar', 'aria-label': 'Article navigation' },
+                  el('div', { className: 'sc-blog-sidebar-sticky' },
+                    el('p', { className: 'sc-blog-eyebrow' }, '// ON THIS PAGE'),
+                    el('nav', { className: 'sc-blog-toc' },
+                      el('a', { href: '#takeaways', className: 'sc-toc-link is-active' }, 'Key takeaways'),
+                      el('a', { href: '#where-cui-lives', className: 'sc-toc-link' }, 'Where does CUI live?'),
+                      el('a', { href: '#enclave', className: 'sc-toc-link' }, 'Enclave or whole company?'),
+                      el('a', { href: '#next', className: 'sc-toc-link' }, 'Do this next'),
+                      el('a', { href: '#faq', className: 'sc-toc-link' }, 'FAQ')
+                    ),
+                    el('div', { className: 'sc-blog-sidebar-promo' },
+                      el('p', { className: 'sc-promo-title' }, props.attributes.promoTitle || 'Not sure if you handle CUI?'),
+                      el('p', { className: 'sc-promo-desc' }, props.attributes.promoDesc || 'Find out before you spend on CMMC.'),
+                      el('span', { className: 'sc-promo-btn', style: { display: 'inline-block' } }, props.attributes.promoBtnText || 'Book my free CUI session')
+                    )
+                  )
+                ),
+                el('article', { className: 'sc-blog-article-content' },
+                  el(InnerBlocksComponent, {})
+                )
+              )
+            )
+          );
+        },
+        save: function () {
+          return el(InnerBlocksComponent.Content, {});
+        }
+      });
+    }
+
+    createBlockRegistration('secure-centric/blog-hero', {
+      title: 'Blog Hero Header',
+      icon: 'cover-image',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'Article Details',
+          initialOpen: true,
+          fields: [
+            { name: 'category', label: 'Overhead Category / Tag', default: 'Learn from our CMMC experts' },
+            { name: 'title', label: 'Article H1 Title', default: 'Do You Need GCC High for CMMC? Maybe Not for the Whole Company' },
+            { name: 'excerpt', label: 'Short Summary / Excerpt', type: 'textarea', default: 'Short answer: it depends on where CUI actually lives. Here’s how to tell before you buy licenses.' },
+            { name: 'btnText', label: 'Button Text', default: 'Read the article' },
+            { name: 'btnUrl', label: 'Button Anchor / URL', default: '#takeaways' }
+          ]
+        },
+        {
+          title: 'Author & Meta',
+          initialOpen: true,
+          fields: [
+            { name: 'authorName', label: 'Author Name', default: 'Jake Celler' },
+            { name: 'authorTitle', label: 'Author Title / Role', default: 'Lead CMMC Registered Practitioner' },
+            { name: 'authorHandle', label: 'Company / Handle', default: '@Secure-Centric' },
+            { name: 'authorUrl', label: 'Author Profile URL', default: '/about/' },
+            { name: 'authorAvatar', label: 'Author Avatar Image URL', default: '' },
+            { name: 'postDate', label: 'Publish Date', default: 'Nov 24, 2026' },
+            { name: 'readTime', label: 'Estimated Read Time', default: '7 min read' }
+          ]
+        },
+        {
+          title: 'Cover Image (16:9)',
+          initialOpen: false,
+          fields: [
+            { name: 'coverUrl', label: 'Cover Image URL', default: '' },
+            { name: 'coverAlt', label: 'Cover Image Alt Text', default: 'Blog cover image' }
+          ]
+        }
+      ]
+    });
+
+    createBlockRegistration('secure-centric/blog-takeaways', {
+      title: 'Blog Key Takeaways Card',
+      icon: 'list-view',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'Takeaways Header',
+          initialOpen: true,
+          fields: [
+            { name: 'eyebrow', label: 'Tag / Eyebrow', default: '// KEY TAKEAWAYS' },
+            { name: 'anchorId', label: 'Anchor ID', default: 'takeaways' }
+          ]
+        },
+        {
+          title: 'Takeaway Bullet Items',
+          initialOpen: true,
+          fields: [
+            { name: 'item1', label: 'Takeaway #1', type: 'textarea', default: 'Scope first: find where CUI is stored, processed and sent before choosing a cloud.' },
+            { name: 'item2', label: 'Takeaway #2', type: 'textarea', default: 'An enclave can keep CUI in a smaller, separate environment instead of moving every user.' },
+            { name: 'item3', label: 'Takeaway #3', type: 'textarea', default: 'Any cloud that stores CUI must meet DFARS 252.204-7012’s cloud requirements.' },
+            { name: 'item4', label: 'Takeaway #4', type: 'textarea', default: 'Verify the boundary in practice: email, file shares and remote access are where scope leaks.' }
+          ]
+        }
+      ]
+    });
+
+    createBlockRegistration('secure-centric/blog-requirement-reality', {
+      title: 'Blog Requirement vs. Reality Card',
+      icon: 'shield-alt',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'Card Header',
+          initialOpen: true,
+          fields: [
+            { name: 'eyebrow', label: 'Tag / Eyebrow', default: '// REQUIREMENT → REALITY' },
+            { name: 'citation', label: 'Standard / Citation', default: 'NIST SP 800-171 Rev. 2 · 3.13.11' }
+          ]
+        },
+        {
+          title: 'Plain English Column',
+          initialOpen: true,
+          fields: [
+            { name: 'plainEnglishTitle', label: 'Left Column Heading', default: 'In plain English' },
+            { name: 'plainEnglishText', label: 'Left Column Text', type: 'textarea', default: 'When encryption protects CUI, it must use FIPS-validated cryptography.' }
+          ]
+        },
+        {
+          title: 'What We Check On Site Column',
+          initialOpen: true,
+          fields: [
+            { name: 'onSiteTitle', label: 'Right Column Heading', default: 'What we check on site' },
+            { name: 'onSiteText', label: 'Right Column Text', type: 'textarea', default: 'That the module in use is validated, not just that encryption is turned on.' }
+          ]
+        }
+      ]
+    });
+
+    createBlockRegistration('secure-centric/blog-claimed-verified', {
+      title: 'Blog Claimed vs. Verified Comparison Table',
+      icon: 'editor-table',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'Table Headers',
+          initialOpen: true,
+          fields: [
+            { name: 'col1Header', label: 'Column 1 Header', default: 'CLAIMED (ON PAPER)' },
+            { name: 'col2Header', label: 'Column 2 Header', default: 'VERIFIED (IN PRACTICE)' }
+          ]
+        },
+        {
+          title: 'Row 1',
+          initialOpen: true,
+          fields: [
+            { name: 'row1Claim', label: 'Row 1 Claimed', default: '“All CUI stays in our enclave.”' },
+            { name: 'row1Verify', label: 'Row 1 Verified', default: 'Check where drawings land when a buyer emails them.' }
+          ]
+        },
+        {
+          title: 'Row 2',
+          initialOpen: true,
+          fields: [
+            { name: 'row2Claim', label: 'Row 2 Claimed', default: '“MFA is on for everyone.”' },
+            { name: 'row2Verify', label: 'Row 2 Verified', default: 'Check the VPN, the remote-support tool and admin logins too.' }
+          ]
+        },
+        {
+          title: 'Row 3',
+          initialOpen: true,
+          fields: [
+            { name: 'row3Claim', label: 'Row 3 Claimed', default: '“Only engineering handles CUI.”' },
+            { name: 'row3Verify', label: 'Row 3 Verified', default: 'Check purchasing, quality and shipping inboxes.' }
+          ]
+        }
+      ]
+    });
+
+    createBlockRegistration('secure-centric/blog-inline-cta', {
+      title: 'Blog Mid-Article CTA Card',
+      icon: 'megaphone',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'CTA Content',
+          initialOpen: true,
+          fields: [
+            { name: 'title', label: 'Heading', default: 'Not sure if you handle CUI?' },
+            { name: 'description', label: 'Description', type: 'textarea', default: 'Find out where it’s likely showing up before you spend time and money on CMMC.' },
+            { name: 'btnText', label: 'Button Text', default: 'Book my free CUI session' },
+            { name: 'btnUrl', label: 'Button URL', default: '/cui-session/' },
+            { name: 'subtext', label: 'Subtext / Guarantee', default: 'No cost and no obligation.' }
+          ]
+        }
+      ]
+    });
+
+    createBlockRegistration('secure-centric/blog-steps', {
+      title: 'Blog Action Steps (01, 02, 03)',
+      icon: 'editor-ol',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'Numbered Steps',
+          initialOpen: true,
+          fields: [
+            { name: 'step1', label: 'Step 01 Text', type: 'textarea', default: 'List every path CUI takes into your company.' },
+            { name: 'step2', label: 'Step 02 Text', type: 'textarea', default: 'Count the people who need to work with it.' },
+            { name: 'step3', label: 'Step 03 Text', type: 'textarea', default: 'Price an enclave and a full move side by side before you buy.' }
+          ]
+        }
+      ]
+    });
+
+    createBlockRegistration('secure-centric/blog-for-boss', {
+      title: 'Blog For Your Boss Card',
+      icon: 'businessperson',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'Card Content',
+          initialOpen: true,
+          fields: [
+            { name: 'eyebrow', label: 'Tag / Eyebrow', default: '// FOR YOUR BOSS' },
+            { name: 'line1Label', label: 'Line 1 Label', default: 'What’s required:' },
+            { name: 'line1Text', label: 'Line 1 Text', default: 'CUI must live in an environment that meets DFARS 252.204-7012.' },
+            { name: 'line2Label', label: 'Line 2 Label', default: 'The decision:' },
+            { name: 'line2Text', label: 'Line 2 Text', default: 'a smaller enclave or a full company move.' },
+            { name: 'line3Label', label: 'Line 3 Label', default: 'Next step:' },
+            { name: 'line3Text', label: 'Line 3 Text', default: 'map CUI flows, then compare both options’ cost.' }
+          ]
+        }
+      ]
+    });
+
+    createBlockRegistration('secure-centric/blog-author-bio', {
+      title: 'Blog Author Bio Box',
+      icon: 'admin-users',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'Author Profile',
+          initialOpen: true,
+          fields: [
+            { name: 'eyebrow', label: 'Tag / Eyebrow', default: '// ABOUT THE AUTHOR' },
+            { name: 'name', label: 'Author Full Name', default: 'Jake Celler' },
+            { name: 'initials', label: 'Initials (Fallback Avatar)', default: 'JC' },
+            { name: 'avatarUrl', label: 'Avatar Image URL', default: '' },
+            { name: 'role', label: 'Role & Credentials', default: 'Lead CMMC Practitioner · Cyber AB Registered Practitioner (RP)' },
+            { name: 'bio', label: 'Short Bio', type: 'textarea', default: 'Over a decade of defense industrial base compliance experience. Jake guides defense contractors through boundary scoping, enclave design, on-site walkthroughs, and assessor-ready System Security Plans (SSP).' },
+            { name: 'linkedinUrl', label: 'LinkedIn Profile URL', default: 'https://www.linkedin.com/company/secure-centric/' },
+            { name: 'morePostsUrl', label: 'More Posts / Archive URL', default: '/blog/' }
+          ]
+        }
+      ]
+    });
+
+    createBlockRegistration('secure-centric/blog-related-articles', {
+      title: 'Blog Related Articles Grid (3 Cards)',
+      icon: 'grid-view',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'Section Header',
+          initialOpen: true,
+          fields: [
+            { name: 'eyebrow', label: 'Tag / Eyebrow', default: '// KEEP READING' },
+            { name: 'title', label: 'Heading', default: 'Related articles' }
+          ]
+        },
+        {
+          title: 'Card 1',
+          initialOpen: false,
+          fields: [
+            { name: 'card1Tag', label: 'Card 1 Tag', default: 'WHAT CHANGED' },
+            { name: 'card1Title', label: 'Card 1 Title', default: 'CMMC Update: What Changed, What Didn’t' },
+            { name: 'card1ReadTime', label: 'Card 1 Read Time', default: '5 min read' },
+            { name: 'card1Url', label: 'Card 1 Link URL', default: '/cmmc/' }
+          ]
+        },
+        {
+          title: 'Card 2',
+          initialOpen: false,
+          fields: [
+            { name: 'card2Tag', label: 'Card 2 Tag', default: 'SELF-ASSESSMENT' },
+            { name: 'card2Title', label: 'Card 2 Title', default: 'How to Score Your SPRS Self-Assessment Honestly' },
+            { name: 'card2ReadTime', label: 'Card 2 Read Time', default: '6 min read' },
+            { name: 'card2Url', label: 'Card 2 Link URL', default: '/resources/checklist/level-2/' }
+          ]
+        },
+        {
+          title: 'Card 3',
+          initialOpen: false,
+          fields: [
+            { name: 'card3Tag', label: 'Card 3 Tag', default: 'FIELD NOTES' },
+            { name: 'card3Title', label: 'Card 3 Title', default: 'MFA on Paper vs. in Practice' },
+            { name: 'card3ReadTime', label: 'Card 3 Read Time', default: '4 min read' },
+            { name: 'card3Url', label: 'Card 3 Link URL', default: '/nist-800-171/' }
+          ]
+        }
+      ]
+    });
+
+    createBlockRegistration('secure-centric/blog-cta-band', {
+      title: 'Blog Consultation CTA Band',
+      icon: 'calendar-alt',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'CTA Band Content',
+          initialOpen: true,
+          fields: [
+            { name: 'title', label: 'Heading', default: 'Your CMMC Requirements Are Defined. Let’s Address Them.' },
+            { name: 'description', label: 'Description', type: 'textarea', default: 'Talk with Secure-Centric about your contract requirements, current security posture, and the steps toward CMMC compliance.' },
+            { name: 'btnText', label: 'Button Text', default: 'Schedule a 30-Minute Consultation' },
+            { name: 'btnUrl', label: 'Button Link URL', default: 'https://api.leadconnectorhq.com/widget/booking/nZAjs4Kt86aEyfpwhcll' }
           ]
         }
       ]

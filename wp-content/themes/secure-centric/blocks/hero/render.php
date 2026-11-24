@@ -18,10 +18,7 @@ $description        = ! empty( $attributes['description'] ) ? $attributes['descr
 $primary_btn_text   = ! empty( $attributes['primaryBtnText'] ) ? $attributes['primaryBtnText'] : 'Book a Discovery Call →';
 $default_booking_url = ( 'cui-session' === $layout || 'landing' === $layout ) ? 'https://api.leadconnectorhq.com/widget/booking/eVwMlhdbXuKhKkkYMGa1' : ( function_exists( 'sc_get_booking_url' ) ? sc_get_booking_url() : 'https://api.leadconnectorhq.com/widget/booking/nZAjs4Kt86aEyfpwhcll' );
 $primary_btn_url    = ! empty( $attributes['primaryBtnUrl'] ) ? $attributes['primaryBtnUrl'] : $default_booking_url;
-if ( ( 'cui-session' === $layout || 'landing' === $layout ) && false !== strpos( $primary_btn_url, 'nZAjs4Kt86aEyfpwhcll' ) ) {
-    $primary_btn_url = 'https://api.leadconnectorhq.com/widget/booking/eVwMlhdbXuKhKkkYMGa1';
-}
-$secondary_btn_text = ! empty( $attributes['secondaryBtnText'] ) ? $attributes['secondaryBtnText'] : 'Explore Every Phase ↓';
+$secondary_btn_text = isset( $attributes['secondaryBtnText'] ) ? $attributes['secondaryBtnText'] : 'Explore Every Phase ↓';
 $secondary_btn_url  = ! empty( $attributes['secondaryBtnUrl'] ) ? $attributes['secondaryBtnUrl'] : '#phases-detail';
 $sub_text           = ! empty( $attributes['subText'] ) ? $attributes['subText'] : '30 min · No sales pitch · Signed NDA';
 $breadcrumb_current = ! empty( $attributes['breadcrumbCurrent'] ) ? $attributes['breadcrumbCurrent'] : 'CMMC COMPLIANCE SERVICES';
@@ -139,18 +136,43 @@ if ( empty( $side_facts ) ) {
     $side_facts = array( '110 Requirements', '14 Control Families', 'Rev 2 Baseline' );
 }
 
-// Resource Bullets (Downloadable Checklists)
-$resource_bullets = array(
+// Resource Bullets (Downloadable Checklists & CUI Session)
+$default_resource_bullets = ( 'cui-session' === $layout || 'landing' === $layout ) ? array(
+    array( 'title' => '', 'desc' => 'Understand whether you have CUI or FCI in your contracts and environment' ),
+    array( 'title' => '', 'desc' => 'See where CUI is likely showing up in your business' ),
+    array( 'title' => '', 'desc' => 'Get a written summary with next steps, plus a draft to send your customers' ),
+) : array(
     array( 'title' => 'Assessor-Defensible Format:', 'desc' => 'Fully aligned with NIST SP 800-171 Rev 2 & 32 CFR Part 170 CMMC Level 2 objectives.' ),
     array( 'title' => 'Pre-Built Evidence Mapping:', 'desc' => 'Detailed assessment methods, evidence artifact references, and responsible owner assignments.' ),
     array( 'title' => 'Cyber AB RPO Reviewed:', 'desc' => 'Maintained by certified Registered Practitioners who guide defense subcontractors through live C3PAO audits.' ),
 );
+
+$resource_bullets = $default_resource_bullets;
 if ( ! empty( $attributes['bulletsData'] ) ) {
     $dec_b = function_exists( 'sc_decode_block_json' ) ? sc_decode_block_json( $attributes['bulletsData'] ) : json_decode( str_replace( array( '\u0022', 'u0022' ), '"', $attributes['bulletsData'] ), true );
     if ( is_array( $dec_b ) && ! empty( $dec_b ) ) {
         $resource_bullets = $dec_b;
     }
 }
+
+// Trust / Credentials Line (Resource & CUI Session layouts)
+$footer_trust_default = ( 'cui-session' === $layout || 'landing' === $layout )
+    ? '🛡️ Cyber AB Registered Provider Organization • 200+ companies from the DIB have worked with us • 100% audit pass rate'
+    : '🔒 100% Confidential • Never Shared • Direct Download';
+
+$footer_trust_text = ( isset( $attributes['footerTrustText'] ) && '' !== trim( $attributes['footerTrustText'] ) )
+    ? $attributes['footerTrustText']
+    : $footer_trust_default;
+
+$show_footer_trust = ! isset( $attributes['showFooterTrust'] ) || (bool) $attributes['showFooterTrust'];
+
+$allowed_inline = array(
+    'a'      => array( 'href' => array(), 'title' => array(), 'target' => array(), 'rel' => array(), 'class' => array() ),
+    'b'      => array(),
+    'strong' => array(),
+    'em'     => array(),
+    'span'   => array( 'class' => array(), 'style' => array() ),
+);
 
 // Background Media Paths & Overrides
 $bg_media_type   = ! empty( $attributes['bgMediaType'] ) ? $attributes['bgMediaType'] : 'video';
@@ -263,28 +285,38 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
               <?php
               $rb_title = is_array( $rb ) && ! empty( $rb['title'] ) ? $rb['title'] : '';
               $rb_desc  = is_array( $rb ) && ! empty( $rb['desc'] ) ? $rb['desc'] : ( is_string( $rb ) ? $rb : '' );
+              if ( empty( $rb_title ) && empty( $rb_desc ) ) continue;
               ?>
               <div class="resource-bullet-item">
                 <span class="bullet-check">✓</span>
-                <div><?php if ( $rb_title ) : ?><b><?php echo esc_html( $rb_title ); ?></b> <?php endif; ?><?php echo esc_html( $rb_desc ); ?></div>
+                <div><?php if ( $rb_title ) : ?><b><?php echo wp_kses( $rb_title, $allowed_inline ); ?></b> <?php endif; ?><?php echo wp_kses( $rb_desc, $allowed_inline ); ?></div>
               </div>
             <?php endforeach; ?>
           </div>
 
-          <div style="display: flex; align-items: center; gap: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.8125rem; color: var(--color-cyber-cyan); font-family: var(--font-mono);">
-            <span>🔒 100% Confidential</span>
-            <span>&bull;</span>
-            <span>Never Shared</span>
-            <span>&bull;</span>
-            <span>Direct Download</span>
+          <?php if ( $show_footer_trust && ! empty( $footer_trust_text ) ) : 
+            $footer_items = array_filter( array_map( 'trim', preg_split( '/\s*[•·]\s*/u', $footer_trust_text ) ) );
+          ?>
+          <div style="display: flex; align-items: center; gap: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.8125rem; color: var(--color-cyber-cyan); font-family: var(--font-mono); flex-wrap: wrap;">
+            <?php
+            $is_first_ft = true;
+            foreach ( $footer_items as $f_item ) :
+                if ( ! $is_first_ft ) :
+                    echo '<span>•</span>';
+                endif;
+                echo '<span>' . wp_kses( $f_item, $allowed_inline ) . '</span>';
+                $is_first_ft = false;
+            endforeach;
+            ?>
           </div>
+          <?php endif; ?>
         </div>
 
         <div class="resource-hero-right">
           <div class="resource-hero-card-form" id="contact-form-container">
             <?php
-            $res_card_title = ( ! empty( $attributes['cardTitle'] ) && 'Request Your Compliance Pack' !== $attributes['cardTitle'] ) ? $attributes['cardTitle'] : 'Get in touch';
-            $res_card_desc  = ( ! empty( $attributes['cardDesc'] ) && false === strpos( $attributes['cardDesc'], 'Complete the form below' ) ) ? $attributes['cardDesc'] : 'Tell us a little about your company and our team will reach out.';
+            $res_card_title = ! empty( $attributes['cardTitle'] ) ? $attributes['cardTitle'] : 'Get in touch';
+            $res_card_desc  = isset( $attributes['cardDesc'] ) && '' !== trim( $attributes['cardDesc'] ) ? $attributes['cardDesc'] : 'Tell us a little about your company and our team will reach out.';
             ?>
             <h3 style="margin-bottom: 6px; font-size: 1.35rem; color: var(--color-navy);"><?php echo esc_html( $res_card_title ); ?></h3>
             <p style="font-size: 0.8125rem; color: var(--color-slate); margin-bottom: 18px;">
@@ -458,8 +490,8 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
         <div>
           <?php
           $icp_right_mode = ! empty( $attributes['rightSideMode'] ) ? $attributes['rightSideMode'] : 'tiles';
-          $card_title     = ( ! empty( $attributes['cardTitle'] ) && 'Talk to a CMMC Advisor' !== $attributes['cardTitle'] ) ? $attributes['cardTitle'] : 'Get in touch';
-          $card_desc      = ( ! empty( $attributes['cardDesc'] ) && false === strpos( $attributes['cardDesc'], 'Submit your details below to schedule' ) ) ? $attributes['cardDesc'] : 'Tell us a little about your company and our team will reach out.';
+          $card_title     = ! empty( $attributes['cardTitle'] ) ? $attributes['cardTitle'] : 'Get in touch';
+          $card_desc      = isset( $attributes['cardDesc'] ) && '' !== trim( $attributes['cardDesc'] ) ? $attributes['cardDesc'] : 'Tell us a little about your company and our team will reach out.';
           $icp_form_id    = ! empty( $attributes['formId'] ) ? $attributes['formId'] : '101';
           ?>
           <?php if ( 'form' === $icp_right_mode ) : ?>
@@ -521,7 +553,7 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
             </div>
           <?php else : ?>
             <?php
-            $icp_heading = ! empty( $attributes['icpHeading'] ) ? $attributes['icpHeading'] : ( ! empty( $attributes['cardTitle'] ) && 'Talk to a CMMC Advisor' !== $attributes['cardTitle'] ? $attributes['cardTitle'] : 'SELECT YOUR SITUATION' );
+            $icp_heading = ! empty( $attributes['icpHeading'] ) ? $attributes['icpHeading'] : ( ! empty( $attributes['cardTitle'] ) ? $attributes['cardTitle'] : 'SELECT YOUR SITUATION' );
             $icp_note    = isset( $attributes['icpNote'] ) ? $attributes['icpNote'] : ( isset( $attributes['footerNote'] ) ? $attributes['footerNote'] : 'Not sure? Start with your contract tier below &darr;' );
             ?>
             <?php if ( ! empty( $icp_heading ) ) : ?>
@@ -589,8 +621,8 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
         <div class="card-white" style="padding: 28px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);">
           <?php
           $right_mode    = ! empty( $attributes['rightSideMode'] ) ? $attributes['rightSideMode'] : 'form';
-          $card_title    = ( ! empty( $attributes['cardTitle'] ) && 'Talk to a CMMC Advisor' !== $attributes['cardTitle'] ) ? $attributes['cardTitle'] : ( ! empty( $attributes['quizTitle'] ) ? $attributes['quizTitle'] : 'Get in touch' );
-          $card_desc     = ( ! empty( $attributes['cardDesc'] ) && false === strpos( $attributes['cardDesc'], 'Submit your details below to schedule' ) ) ? $attributes['cardDesc'] : ( ! empty( $attributes['quizDesc'] ) ? $attributes['quizDesc'] : 'Tell us a little about your company and our team will reach out.' );
+          $card_title    = ! empty( $attributes['cardTitle'] ) ? $attributes['cardTitle'] : ( ! empty( $attributes['quizTitle'] ) ? $attributes['quizTitle'] : 'Get in touch' );
+          $card_desc     = isset( $attributes['cardDesc'] ) && '' !== trim( $attributes['cardDesc'] ) ? $attributes['cardDesc'] : ( ! empty( $attributes['quizDesc'] ) ? $attributes['quizDesc'] : 'Tell us a little about your company and our team will reach out.' );
           $split_form_id = ! empty( $attributes['formId'] ) ? $attributes['formId'] : '101';
           ?>
           <h3 style="color: var(--color-navy); margin-bottom: 8px; font-size: 1.35rem;"><?php echo esc_html( $card_title ); ?></h3>
@@ -614,10 +646,11 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
                 }
             }
             if ( empty( $card_bullets ) ) {
-                $card_bullets = array(
-                    'Where you stand today against NIST 800-171',
-                    'Which level and scoping boundary fits your contracts',
-                    'A concrete, written first step before committing budget'
+                $card_bullets = ! empty( $audiences_list ) ? $audiences_list : array(
+                    'Machine Shops & Precision CNC',
+                    'Defense Aerospace & Avionics',
+                    'Defense Software & IT Contractors',
+                    'Electronics & Specialized Hardware'
                 );
             }
             ?>
@@ -711,21 +744,31 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
               <?php
               $rb_title = is_array( $rb ) && ! empty( $rb['title'] ) ? $rb['title'] : '';
               $rb_desc  = is_array( $rb ) && ! empty( $rb['desc'] ) ? $rb['desc'] : ( is_string( $rb ) ? $rb : '' );
+              if ( empty( $rb_title ) && empty( $rb_desc ) ) continue;
               ?>
               <div class="resource-bullet-item">
                 <span class="bullet-check">✓</span>
-                <div><?php if ( $rb_title ) : ?><b><?php echo esc_html( $rb_title ); ?></b> <?php endif; ?><?php echo esc_html( $rb_desc ); ?></div>
+                <div><?php if ( $rb_title ) : ?><b><?php echo wp_kses( $rb_title, $allowed_inline ); ?></b> <?php endif; ?><?php echo wp_kses( $rb_desc, $allowed_inline ); ?></div>
               </div>
             <?php endforeach; ?>
           </div>
 
+          <?php if ( $show_footer_trust && ! empty( $footer_trust_text ) ) : 
+            $footer_items = array_filter( array_map( 'trim', preg_split( '/\s*[•·]\s*/u', $footer_trust_text ) ) );
+          ?>
           <div style="display: flex; align-items: center; gap: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.8125rem; color: var(--color-cyber-cyan); font-family: var(--font-mono); flex-wrap: wrap;">
-            <span>🛡️ Cyber AB Registered Provider Organization</span>
-            <span>•</span>
-            <span>200+ companies from the DIB have worked with us</span>
-            <span>•</span>
-            <span>100% audit pass rate</span>
+            <?php
+            $is_first_ft = true;
+            foreach ( $footer_items as $f_item ) :
+                if ( ! $is_first_ft ) :
+                    echo '<span>•</span>';
+                endif;
+                echo '<span>' . wp_kses( $f_item, $allowed_inline ) . '</span>';
+                $is_first_ft = false;
+            endforeach;
+            ?>
           </div>
+          <?php endif; ?>
         </div>
 
         <div class="resource-hero-right">
@@ -822,7 +865,7 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
           <?php if ( ! empty( $quiz_badge ) ) : ?>
           <div class="eyebrow cui-magnet-badge" style="margin-bottom: 10px;">
             <span style="color: #4F65F6; font-weight: 700; font-size: 0.8125rem; letter-spacing: 0.5px; text-transform: uppercase;"><?php echo esc_html( $quiz_badge ); ?></span>
-            <?php if ( ! empty( $quiz_chip ) && 'Free Tool' !== $quiz_chip ) : ?>
+            <?php if ( ! empty( $quiz_chip ) ) : ?>
             <span class="badge-chip accent" style="font-size: 0.65rem; margin-left: 6px;"><?php echo esc_html( $quiz_chip ); ?></span>
             <?php endif; ?>
           </div>

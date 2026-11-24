@@ -19,6 +19,7 @@ function secure_centric_setup() {
         'assets/css/variables.css',
         'assets/css/components.css',
         'assets/css/pages.css',
+        'assets/css/blog.css',
     ) );
     add_theme_support( 'align-wide' );
     add_theme_support( 'responsive-embeds' );
@@ -59,6 +60,22 @@ function sc_clean_text( $val ) {
         );
     }
     return $val;
+}
+
+/**
+ * Clean subtitle text by removing accidental <p> or </p> wrappers while preserving clean text/inline markup
+ */
+function sc_clean_subtitle( $text ) {
+    if ( empty( $text ) ) {
+        return '';
+    }
+    $text = sc_clean_text( $text );
+    if ( is_string( $text ) ) {
+        $text = preg_replace( '/^<p\b[^>]*>(.*?)<\/p>$/is', '$1', trim( $text ) );
+        $text = preg_replace( '/<\/?p\b[^>]*>/i', '', $text );
+        return trim( $text );
+    }
+    return $text;
 }
 
 /**
@@ -161,7 +178,7 @@ function secure_centric_register_custom_blocks() {
     wp_register_script(
         'secure-centric-editor-blocks',
         get_template_directory_uri() . '/assets/js/editor.js',
-        array( 'wp-blocks', 'wp-element', 'wp-editor', 'wp-components', 'wp-server-side-render', 'wp-block-editor', 'wp-data', 'wp-dom-ready' ),
+        array( 'wp-blocks', 'wp-element', 'wp-editor', 'wp-components', 'wp-server-side-render', 'wp-block-editor', 'wp-data', 'wp-dom-ready', 'wp-compose', 'wp-hooks' ),
         $editor_js_ver,
         false
     );
@@ -211,6 +228,146 @@ function secure_centric_register_custom_blocks() {
     }
 }
 add_action( 'init', 'secure_centric_register_custom_blocks' );
+
+/**
+ * Automatically injects spacing parameters into block metadata for all blocks
+ */
+function sc_add_spacing_block_attributes( $metadata ) {
+    if ( empty( $metadata['attributes'] ) ) {
+        $metadata['attributes'] = array();
+    }
+    $metadata['attributes']['spacingTop'] = array(
+        'type'    => 'string',
+        'default' => '',
+    );
+    $metadata['attributes']['spacingBottom'] = array(
+        'type'    => 'string',
+        'default' => '',
+    );
+    $metadata['attributes']['spacingTopCustom'] = array(
+        'type'    => 'string',
+        'default' => '',
+    );
+    $metadata['attributes']['spacingBottomCustom'] = array(
+        'type'    => 'string',
+        'default' => '',
+    );
+    $metadata['attributes']['spacingType'] = array(
+        'type'    => 'string',
+        'default' => 'padding',
+    );
+    return $metadata;
+}
+add_filter( 'block_type_metadata', 'sc_add_spacing_block_attributes', 10, 1 );
+
+function sc_add_spacing_block_type_args( $args, $name ) {
+    if ( ! empty( $name ) && strpos( $name, 'secure-centric/' ) === 0 ) {
+        if ( ! isset( $args['attributes'] ) || ! is_array( $args['attributes'] ) ) {
+            $args['attributes'] = array();
+        }
+        $args['attributes']['spacingTop']          = array( 'type' => 'string', 'default' => '' );
+        $args['attributes']['spacingBottom']       = array( 'type' => 'string', 'default' => '' );
+        $args['attributes']['spacingTopCustom']    = array( 'type' => 'string', 'default' => '' );
+        $args['attributes']['spacingBottomCustom'] = array( 'type' => 'string', 'default' => '' );
+        $args['attributes']['spacingType']         = array( 'type' => 'string', 'default' => 'padding' );
+    }
+    return $args;
+}
+add_filter( 'register_block_type_args', 'sc_add_spacing_block_type_args', 10, 2 );
+
+/**
+ * Injects vertical spacing (padding or margin) into the root HTML element of blocks
+ */
+function sc_apply_block_spacing( $block_content, $block ) {
+    if ( empty( $block_content ) || empty( $block['attrs'] ) ) {
+        return $block_content;
+    }
+
+    $attrs = $block['attrs'];
+    $spacing_top    = isset( $attrs['spacingTop'] ) ? trim( (string) $attrs['spacingTop'] ) : '';
+    $spacing_bottom = isset( $attrs['spacingBottom'] ) ? trim( (string) $attrs['spacingBottom'] ) : '';
+    $spacing_type   = ! empty( $attrs['spacingType'] ) ? $attrs['spacingType'] : 'padding';
+
+    if ( 'custom' === $spacing_top && ! empty( $attrs['spacingTopCustom'] ) ) {
+        $spacing_top = trim( (string) $attrs['spacingTopCustom'] );
+    }
+    if ( 'custom' === $spacing_bottom && ! empty( $attrs['spacingBottomCustom'] ) ) {
+        $spacing_bottom = trim( (string) $attrs['spacingBottomCustom'] );
+    }
+
+    // Auto-append px if numeric
+    if ( '' !== $spacing_top && is_numeric( $spacing_top ) && '0' !== $spacing_top ) {
+        $spacing_top .= 'px';
+    } elseif ( '0' === $spacing_top ) {
+        $spacing_top = '0px';
+    }
+
+    if ( '' !== $spacing_bottom && is_numeric( $spacing_bottom ) && '0' !== $spacing_bottom ) {
+        $spacing_bottom .= 'px';
+    } elseif ( '0' === $spacing_bottom ) {
+        $spacing_bottom = '0px';
+    }
+
+    if ( '' === $spacing_top && '' === $spacing_bottom ) {
+        return $block_content;
+    }
+
+    $styles = array();
+    if ( '' !== $spacing_top ) {
+        if ( 'margin' === $spacing_type || 'both' === $spacing_type ) {
+            $styles[] = 'margin-top: ' . esc_attr( $spacing_top ) . ' !important;';
+        }
+        if ( 'padding' === $spacing_type || 'both' === $spacing_type ) {
+            $styles[] = 'padding-top: ' . esc_attr( $spacing_top ) . ' !important;';
+        }
+    }
+
+    if ( '' !== $spacing_bottom ) {
+        if ( 'margin' === $spacing_type || 'both' === $spacing_type ) {
+            $styles[] = 'margin-bottom: ' . esc_attr( $spacing_bottom ) . ' !important;';
+        }
+        if ( 'padding' === $spacing_type || 'both' === $spacing_type ) {
+            $styles[] = 'padding-bottom: ' . esc_attr( $spacing_bottom ) . ' !important;';
+        }
+    }
+
+    if ( empty( $styles ) ) {
+        return $block_content;
+    }
+
+    return sc_apply_block_spacing_html( $block_content, $styles );
+}
+add_filter( 'render_block', 'sc_apply_block_spacing', 10, 2 );
+
+/**
+ * Injects CSS styles into the first opening HTML tag of a block string
+ */
+function sc_apply_block_spacing_html( $html, $styles ) {
+    if ( empty( $styles ) ) {
+        return $html;
+    }
+    $style_str = implode( ' ', $styles );
+
+    return preg_replace_callback(
+        '/^((\s*(?:<!--.*?-->\s*)*)<[a-zA-Z0-9\-]+)([^>]*)>/s',
+        function( $m ) use ( $style_str ) {
+            $tag_open = $m[1];
+            $attrs    = $m[3];
+
+            if ( preg_match( '/style\s*=\s*(["\'])(.*?)\1/s', $attrs, $sm ) ) {
+                $existing  = rtrim( trim( $sm[2] ), ';' );
+                $new_style = 'style=' . $sm[1] . ( $existing ? $existing . '; ' : '' ) . $style_str . $sm[1];
+                $attrs     = str_replace( $sm[0], $new_style, $attrs );
+            } else {
+                $attrs .= ' style="' . $style_str . '"';
+            }
+
+            return $tag_open . $attrs . '>';
+        },
+        $html,
+        1
+    );
+}
 
 /**
  * Register Custom Block Categories in Gutenberg Inserter
@@ -301,6 +458,15 @@ function secure_centric_enqueue_assets() {
         $page_ver
     );
 
+    $blog_file = get_template_directory() . '/assets/css/blog.css';
+    $blog_ver  = file_exists( $blog_file ) ? (string) filemtime( $blog_file ) : time();
+    wp_enqueue_style(
+        'secure-centric-blog',
+        get_template_directory_uri() . '/assets/css/blog.css',
+        array( 'secure-centric-pages' ),
+        $blog_ver
+    );
+
     // Frontend Interactive Scripts with dynamic cache busting
     $data_file = get_template_directory() . '/assets/js/data.js';
     $app_file  = get_template_directory() . '/assets/js/app.js';
@@ -369,6 +535,15 @@ function secure_centric_editor_assets() {
         $page_ver
     );
 
+    $blog_file = get_template_directory() . '/assets/css/blog.css';
+    $blog_ver  = file_exists( $blog_file ) ? (string) filemtime( $blog_file ) : time();
+    wp_enqueue_style(
+        'secure-centric-editor-blog',
+        get_template_directory_uri() . '/assets/css/blog.css',
+        array( 'secure-centric-editor-pages' ),
+        $blog_ver
+    );
+
     wp_enqueue_media();
 
     $editor_js_file = get_template_directory() . '/assets/js/editor.js';
@@ -377,7 +552,7 @@ function secure_centric_editor_assets() {
     wp_enqueue_script(
         'secure-centric-editor-blocks',
         get_template_directory_uri() . '/assets/js/editor.js',
-        array( 'wp-blocks', 'wp-element', 'wp-editor', 'wp-components', 'wp-server-side-render', 'wp-block-editor', 'wp-data', 'wp-dom-ready' ),
+        array( 'wp-blocks', 'wp-element', 'wp-editor', 'wp-components', 'wp-server-side-render', 'wp-block-editor', 'wp-data', 'wp-dom-ready', 'wp-compose', 'wp-hooks' ),
         $editor_js_ver,
         false
     );
@@ -392,14 +567,17 @@ function secure_centric_block_canvas_assets() {
         $var_file  = get_template_directory() . '/assets/css/variables.css';
         $comp_file = get_template_directory() . '/assets/css/components.css';
         $page_file = get_template_directory() . '/assets/css/pages.css';
+        $blog_file = get_template_directory() . '/assets/css/blog.css';
 
         $var_ver  = file_exists( $var_file ) ? (string) filemtime( $var_file ) : time();
         $comp_ver = file_exists( $comp_file ) ? (string) filemtime( $comp_file ) : time();
         $page_ver = file_exists( $page_file ) ? (string) filemtime( $page_file ) : time();
+        $blog_ver = file_exists( $blog_file ) ? (string) filemtime( $blog_file ) : time();
 
         wp_enqueue_style( 'sc-canvas-variables', get_template_directory_uri() . '/assets/css/variables.css', array(), $var_ver );
         wp_enqueue_style( 'sc-canvas-components', get_template_directory_uri() . '/assets/css/components.css', array( 'sc-canvas-variables' ), $comp_ver );
         wp_enqueue_style( 'sc-canvas-pages', get_template_directory_uri() . '/assets/css/pages.css', array( 'sc-canvas-components' ), $page_ver );
+        wp_enqueue_style( 'sc-canvas-blog', get_template_directory_uri() . '/assets/css/blog.css', array( 'sc-canvas-pages' ), $blog_ver );
     }
 }
 add_action( 'enqueue_block_assets', 'secure_centric_block_canvas_assets' );
@@ -770,6 +948,9 @@ function secure_centric_filter_template_parts( $block_content, $block ) {
 }
 add_filter( 'render_block', 'secure_centric_filter_template_parts', 10, 2 );
 
+// GoHighLevel Settings & Webhooks Admin UI (Settings -> GHL Webhooks)
+require_once get_template_directory() . '/inc/ghl-settings.php';
+
 /**
  * --------------------------------------------------------------------------
  * GoHighLevel Webhook Forwarder for Forminator Forms
@@ -778,13 +959,15 @@ add_filter( 'render_block', 'secure_centric_filter_template_parts', 10, 2 );
  * workflow inbound webhook URL.
  */
 function secure_centric_forward_forminator_to_ghl( $form_id, $response, $entry_id ) {
+    $flow1_url = get_option( 'sc_ghl_flow1_webhook', 'https://services.leadconnectorhq.com/hooks/WMj6saOcBwOMZmggMv4l/webhook-trigger/d25QEncpiHDximq4fREr' );
+    $flow4_url = get_option( 'sc_ghl_flow4_webhook', 'https://services.leadconnectorhq.com/hooks/WMj6saOcBwOMZmggMv4l/webhook-trigger/xF7p64ol6wtyvdgezRpJ' );
+
     $webhooks = array(
         // Flow 1 - Newsletter Signup
-        106 => 'https://services.leadconnectorhq.com/hooks/WMj6saOcBwOMZmggMv4l/webhook-trigger/d25QEncpiHDximq4fREr',
-        103 => 'https://services.leadconnectorhq.com/hooks/WMj6saOcBwOMZmggMv4l/webhook-trigger/d25QEncpiHDximq4fREr',
+        106 => $flow1_url,
+        103 => $flow1_url,
         // Flow 4 - Contact Us Form
-        101 => 'https://services.leadconnectorhq.com/hooks/WMj6saOcBwOMZmggMv4l/webhook-trigger/xF7p64ol6wtyvdgezRpJ',
-        // Note: Flow 3 (Checklist & Lead Magnet Downloads) is handled with full contextual matching & automated downloads in inc/ghl-flow3-lead-magnet.php
+        101 => $flow4_url,
     );
 
     if ( ! isset( $webhooks[ $form_id ] ) ) {
@@ -792,14 +975,35 @@ function secure_centric_forward_forminator_to_ghl( $form_id, $response, $entry_i
     }
 
     $webhook_url = $webhooks[ $form_id ];
-    $entry = new Forminator_Form_Entry_Model( $entry_id );
-    if ( empty( $entry->meta_data ) ) {
-        return;
+    $raw_data    = array();
+
+    if ( ! empty( $entry_id ) ) {
+        $entry = new Forminator_Form_Entry_Model( $entry_id );
+        if ( ! empty( $entry->meta_data ) ) {
+            foreach ( $entry->meta_data as $field_slug => $field_obj ) {
+                $raw_data[ $field_slug ] = isset( $field_obj['value'] ) ? $field_obj['value'] : '';
+            }
+        }
     }
 
-    $raw_data = array();
-    foreach ( $entry->meta_data as $field_slug => $field_obj ) {
-        $raw_data[ $field_slug ] = isset( $field_obj['value'] ) ? $field_obj['value'] : '';
+    // Direct fallback to $_POST for maximum reliability
+    if ( empty( $raw_data['name-1'] ) && ! empty( $_POST['name-1'] ) ) {
+        $raw_data['name-1'] = sanitize_text_field( wp_unslash( $_POST['name-1'] ) );
+    }
+    if ( empty( $raw_data['email-1'] ) && ! empty( $_POST['email-1'] ) ) {
+        $raw_data['email-1'] = sanitize_email( wp_unslash( $_POST['email-1'] ) );
+    }
+    if ( empty( $raw_data['phone-1'] ) && ! empty( $_POST['phone-1'] ) ) {
+        $raw_data['phone-1'] = sanitize_text_field( wp_unslash( $_POST['phone-1'] ) );
+    }
+    if ( empty( $raw_data['text-1'] ) && ! empty( $_POST['text-1'] ) ) {
+        $raw_data['text-1'] = sanitize_text_field( wp_unslash( $_POST['text-1'] ) );
+    }
+    if ( empty( $raw_data['select-1'] ) && ! empty( $_POST['select-1'] ) ) {
+        $raw_data['select-1'] = sanitize_text_field( wp_unslash( $_POST['select-1'] ) );
+    }
+    if ( empty( $raw_data['textarea-1'] ) && ! empty( $_POST['textarea-1'] ) ) {
+        $raw_data['textarea-1'] = sanitize_textarea_field( wp_unslash( $_POST['textarea-1'] ) );
     }
 
     // Map to standardized GHL Contact payload
@@ -809,7 +1013,18 @@ function secure_centric_forward_forminator_to_ghl( $form_id, $response, $entry_i
     $last_name  = isset( $name_parts[1] ) ? $name_parts[1] : '';
 
     $email   = isset( $raw_data['email-1'] ) ? trim( $raw_data['email-1'] ) : '';
-    $phone   = isset( $raw_data['phone-1'] ) ? trim( $raw_data['phone-1'] ) : '';
+    $phone_raw = isset( $raw_data['phone-1'] ) ? trim( $raw_data['phone-1'] ) : '';
+    $phone = $phone_raw;
+    if ( ! empty( $phone_raw ) ) {
+        $clean_digits = preg_replace( '/[^0-9+]/', '', $phone_raw );
+        if ( strlen( $clean_digits ) === 10 ) {
+            $phone = '+1' . $clean_digits;
+        } elseif ( strlen( $clean_digits ) === 11 && strpos( $clean_digits, '1' ) === 0 ) {
+            $phone = '+' . $clean_digits;
+        } elseif ( ! empty( $clean_digits ) ) {
+            $phone = $clean_digits;
+        }
+    }
     $company = isset( $raw_data['text-1'] ) ? trim( $raw_data['text-1'] ) : '';
     $help    = isset( $raw_data['select-1'] ) ? trim( $raw_data['select-1'] ) : '';
     $message = isset( $raw_data['textarea-1'] ) ? trim( $raw_data['textarea-1'] ) : '';
@@ -823,35 +1038,76 @@ function secure_centric_forward_forminator_to_ghl( $form_id, $response, $entry_i
     $form_name = $form ? $form->name : 'Form ' . $form_id;
 
     $payload = array(
-        'first_name'       => $first_name,
-        'last_name'        => $last_name,
-        'name'             => $name,
-        'email'            => $email,
-        'phone'            => $phone,
-        'company_name'     => $company,
-        'how_can_we_help'  => $help,
-        'message'          => $message,
-        'notes'            => $combined_notes,
-        'form_id'          => $form_id,
-        'form_name'        => $form_name,
-        'entry_id'         => $entry_id,
-        'source'           => 'Secure-Centric Website',
-        'page_url'         => isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( $_SERVER['HTTP_REFERER'] ) : get_site_url(),
-        'submitted_at'     => gmdate( 'c' ),
-        'raw_fields'       => $raw_data,
+        'first_name'           => $first_name,
+        'last_name'            => $last_name,
+        'name'                 => $name,
+        'Name'                 => $name,
+        'full_name'            => $name,
+        'email'                => $email,
+        'Email'                => $email,
+        'phone'                => $phone,
+        'Phone'                => $phone,
+        'phoneNumber'          => $phone,
+        'phone_number'         => $phone,
+        'contact_phone'        => $phone,
+        'phone-1'              => $phone,
+        'company_name'         => $company,
+        'Company'              => $company,
+        'Company_Name'         => $company,
+        'how_can_we_help'      => $help,
+        'How_can_we_help'      => $help,
+        'how can we help'      => $help,
+        'How can we help'      => $help,
+        'How can we help?'     => $help,
+        'How Can We Help'      => $help,
+        'how_can_we_help_?'    => $help,
+        'how_can_we_help_value'=> $help,
+        'how_can_we_help_label'=> $help,
+        'how_can_we_help_slug' => sanitize_title( $help ),
+        'how_can_we_help_key'  => strtolower( str_replace( ' ', '_', $help ) ),
+        'service'              => $help,
+        'service_requested'    => $help,
+        'service_interested'   => $help,
+        'inquiry_type'         => $help,
+        'select-1'             => $help,
+        'message'              => $message,
+        'Message'              => $message,
+        'contact_form_message' => $message,
+        'contact_message'      => $message,
+        'textarea-1'           => $message,
+        'notes'                => $combined_notes,
+        'Notes'                => $combined_notes,
+        'note'                 => $combined_notes,
+        'contact_note'         => $combined_notes,
+        'contact_form_notes'   => $combined_notes,
+        'contact_us_form_notes'=> $combined_notes,
+        'description'          => $combined_notes,
+        'form_id'              => $form_id,
+        'form_name'            => $form_name,
+        'entry_id'             => $entry_id,
+        'source'               => 'Secure-Centric Website',
+        'page_url'             => isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( $_SERVER['HTTP_REFERER'] ) : get_site_url(),
+        'submitted_at'         => gmdate( 'c' ),
+        'tags'                 => array( 'source - website', 'website - lead - contact-form' ),
+        'raw_fields'           => $raw_data,
     );
+
+    // Apply user field filtering if configured in Settings -> GHL Webhooks
+    if ( function_exists( 'sc_filter_payload_by_enabled_fields' ) ) {
+        $flow_key = ( 101 === (int) $form_id ) ? 'flow4' : 'flow1';
+        $payload  = sc_filter_payload_by_enabled_fields( $payload, $flow_key );
+    }
 
     wp_remote_post( $webhook_url, array(
         'method'      => 'POST',
         'timeout'     => 10,
         'redirection' => 5,
         'httpversion' => '1.1',
-        'blocking'    => false, // Non-blocking: lightning fast user experience
+        'blocking'    => true,
         'headers'     => array(
             'Content-Type' => 'application/json; charset=utf-8',
         ),
         'body'        => wp_json_encode( $payload ),
-        'data_format' => 'body',
     ) );
 }
 add_action( 'forminator_form_after_save_entry', 'secure_centric_forward_forminator_to_ghl', 10, 3 );
@@ -866,6 +1122,9 @@ require_once get_template_directory() . '/inc/pathfinder-popup.php';
 // Dynamic WordPress Menus for Header & Footer (Appearance -> Menus)
 require_once get_template_directory() . '/inc/dynamic-menus.php';
 
+// Custom Post Type & Template: Blog (sc_blog) -> /blog/
+require_once get_template_directory() . '/inc/cpt-blog.php';
+
 /**
  * Output Favicon and Apple Touch Icons
  */
@@ -879,6 +1138,35 @@ function sc_output_favicon() {
 add_action( 'wp_head', 'sc_output_favicon', 2 );
 add_action( 'login_head', 'sc_output_favicon', 2 );
 add_action( 'admin_head', 'sc_output_favicon', 2 );
+
+/**
+ * Output Analytics & Tracking Tags (Google Analytics, Microsoft Clarity)
+ * Added at priority 1 to appear immediately after <head> opens as recommended by Google & Microsoft.
+ */
+function sc_output_analytics_tracking() {
+    ?>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-W5MGMHWMY0"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-W5MGMHWMY0');
+</script>
+
+<!-- Microsoft Clarity -->
+<script type="text/javascript">
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "zi8bev15xc");
+</script>
+    <?php
+}
+add_action( 'wp_head', 'sc_output_analytics_tracking', 1 );
+
 
 
 

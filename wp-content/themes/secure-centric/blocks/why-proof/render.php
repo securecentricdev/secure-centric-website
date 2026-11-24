@@ -37,8 +37,8 @@ $stat2_suffix = ! empty( $m2[3] ) ? $m2[3] : '%';
 // Right 2 Cards: On-Site Guidance on top, 1 Dedicated Focus on bottom (matching docx item iii)
 $cards = array(
     1 => array(
-        'title' => ! empty( $attributes['card3Title'] ) ? $attributes['card3Title'] : ( ! empty( $attributes['card2Title'] ) && false !== stripos( $attributes['card2Title'], 'site' ) ? $attributes['card2Title'] : 'On-Site Guidance' ),
-        'text'  => ! empty( $attributes['card3Text'] ) ? $attributes['card3Text'] : ( ! empty( $attributes['card2Text'] ) && false !== stripos( $attributes['card2Text'], 'facilities' ) ? $attributes['card2Text'] : 'Every engagement starts with a site visit. We examine your environment, review CUI handling practices, and verify how security controls operate.' ),
+        'title' => ! empty( $attributes['card3Title'] ) ? $attributes['card3Title'] : ( ! empty( $attributes['card2Title'] ) ? $attributes['card2Title'] : 'On-Site Guidance' ),
+        'text'  => ! empty( $attributes['card3Text'] ) ? $attributes['card3Text'] : ( ! empty( $attributes['card2Text'] ) ? $attributes['card2Text'] : 'Every engagement starts with a site visit. We examine your environment, review CUI handling practices, and verify how security controls operate.' ),
         'icon'  => ! empty( $attributes['card3Icon'] ) ? $attributes['card3Icon'] : '🏭',
     ),
     2 => array(

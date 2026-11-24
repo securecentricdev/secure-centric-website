@@ -2728,37 +2728,278 @@ body,
 }
 
 /* ==========================================================================
+   Heading Module Spacing & Adjacent Section Flow
+   Eliminates excessive whitespace around standalone heading modules and adjacent sections
+   ========================================================================== */
+.sc-heading-container {
+  padding-top: clamp(20px, 3vw, 40px);
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.sc-heading-container .sc-heading-block {
+  margin-bottom: 12px !important;
+}
+
+/* When a section precedes a heading module, reduce the gap */
+section.py-section + .sc-heading-container,
+.py-section + .sc-heading-container,
+[data-wp-block="wp:group"] + .sc-heading-container {
+  padding-top: 8px !important;
+}
+
+/* When a heading module is immediately followed by a section-explainer or py-section */
+.sc-heading-container + section.py-section,
+.sc-heading-container + .py-section,
+.sc-heading-container + [data-wp-pattern="secure-centric/section-explainer"],
+div[data-wp-block="wp:heading"] + section.py-section,
+div[data-wp-block="wp:heading"] + [data-wp-pattern="secure-centric/section-explainer"] {
+  padding-top: clamp(16px, 2.5vw, 28px) !important;
+}
+
+/* When two section-explainer blocks are placed back-to-back on white background */
+[data-wp-pattern="secure-centric/section-explainer"] + [data-wp-pattern="secure-centric/section-explainer"],
+.section-white.py-section + .section-white.py-section {
+  padding-top: 0 !important;
+}
+
+@supports selector(:has(*)) {
+  [data-wp-pattern="secure-centric/section-explainer"]:has(+ [data-wp-pattern="secure-centric/section-explainer"]) {
+    padding-bottom: clamp(20px, 3vw, 36px) !important;
+  }
+}
+
+/* ==========================================================================
    Section Explainer Bullet Points & Typography
    ========================================================================== */
+.section-explainer-content,
+.section-explainer-content p,
+.section-explainer-content ul,
+.section-explainer-content ol,
+.section-explainer-content li,
+.section-explainer-content .explainer-list li,
+.section-explainer-content div,
+.section-explainer-content span:not(a):not(a span),
+.textgroup-content,
+.textgroup-content p,
+.textgroup-content ul,
+.textgroup-content ol,
+.textgroup-content li,
+.textgroup-content .explainer-list li,
+.textgroup-content div,
+.textgroup-content span:not(a):not(a span),
+.textgroup-bullets li,
+.textgroup-bullets li span:not(a):not(a span) {
+  color: var(--color-body-text) !important;
+  font-family: inherit !important;
+}
+
 .section-explainer-content p {
   font-size: 1.0625rem !important;
   line-height: 1.75 !important;
-  color: var(--color-body-text) !important;
   margin-bottom: 20px !important;
 }
 
+.section-explainer-content ul,
 .section-explainer-content ul.explainer-list {
   list-style: disc !important;
   margin: 0 0 24px 28px !important;
   padding: 0 !important;
 }
 
+.section-explainer-content ol,
 .section-explainer-content ol.explainer-list {
   list-style: decimal !important;
   margin: 0 0 24px 28px !important;
   padding: 0 !important;
 }
 
+.section-explainer-content li,
 .section-explainer-content .explainer-list li {
   font-size: 1.0625rem !important;
   line-height: 1.7 !important;
-  color: var(--color-body-text) !important;
   margin-bottom: 10px !important;
   padding-left: 6px !important;
 }
 
-.section-explainer-content ul.explainer-list li::marker {
-  color: var(--color-electric-blue) !important;
+.section-explainer-content a,
+.section-explainer-content a span,
+.section-explainer-content p a,
+.section-explainer-content li a,
+.section-explainer-content .explainer-list li a,
+.textgroup-para a,
+.textgroup-bullets li a,
+.textgroup-checklist li a,
+.sc-heading-subtitle a {
+  color: var(--color-electric-blue, #2F5BFF) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px !important;
+  font-weight: 600 !important;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease !important;
+  display: inline !important;
+}
+
+.section-explainer-content a:hover,
+.section-explainer-content a:hover span,
+.section-explainer-content p a:hover,
+.section-explainer-content li a:hover,
+.section-explainer-content .explainer-list li a:hover,
+.textgroup-para a:hover,
+.textgroup-bullets li a:hover,
+.textgroup-checklist li a:hover,
+.sc-heading-subtitle a:hover {
+  color: var(--color-electric-blue-hover, #1E44E6) !important;
+  text-decoration: underline !important;
+}
+
+.section-explainer-content ul li::marker,
+.section-explainer-content ul.explainer-list li::marker,
+.explainer-list li::marker,
+.textgroup-item ul.textgroup-bullets li::marker,
+.textgroup-bullets li::marker,
+.sc-wysiwyg-visual-area ul li::marker {
+  color: var(--color-electric-blue, #2F5BFF) !important;
+}
+
+/* ==========================================================================
+   Gutenberg Sidebar WYSIWYG Control Styling
+   ========================================================================== */
+.sc-wysiwyg-wrapper {
+  margin-bottom: 18px;
+}
+
+.sc-wysiwyg-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.sc-wysiwyg-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #1e1e1e;
+}
+
+.sc-wysiwyg-tabs {
+  display: inline-flex;
+  border: 1px solid #757575;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #f0f0f1;
+}
+
+.sc-wysiwyg-tab-btn {
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 500;
+  border: none;
+  background: transparent;
+  color: #50575e;
+  cursor: pointer;
+  line-height: 1.4;
+  transition: all 0.12s ease;
+}
+
+.sc-wysiwyg-tab-btn.is-active {
+  background: #2F5BFF;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.sc-wysiwyg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 5px 6px;
+  background: #f8fafc;
+  border: 1px solid #94a3b8;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+}
+
+.sc-wysiwyg-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 3px;
+  cursor: pointer;
+  line-height: 1;
+  transition: all 0.1s ease;
+  user-select: none;
+}
+
+.sc-wysiwyg-tool-btn:hover {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  color: #2F5BFF;
+}
+
+.sc-wysiwyg-visual-area {
+  min-height: 90px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  background: #ffffff;
+  border: 1px solid #94a3b8;
+  border-radius: 0 0 4px 4px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #1e1e1e;
+  outline: none;
+}
+
+.sc-wysiwyg-visual-area:focus {
+  border-color: #2F5BFF;
+  box-shadow: 0 0 0 1px #2F5BFF;
+}
+
+.sc-wysiwyg-visual-area a {
+  color: #2F5BFF !important;
+  text-decoration: underline !important;
+  font-weight: 600 !important;
+}
+
+.sc-wysiwyg-visual-area ul {
+  list-style: disc !important;
+  margin: 6px 0 6px 18px !important;
+  padding: 0 !important;
+}
+
+.sc-wysiwyg-visual-area ol {
+  list-style: decimal !important;
+  margin: 6px 0 6px 18px !important;
+  padding: 0 !important;
+}
+
+.sc-wysiwyg-visual-area li {
+  margin-bottom: 4px !important;
+}
+
+.sc-wysiwyg-visual-area p {
+  margin: 0 0 8px 0 !important;
+}
+
+.sc-wysiwyg-visual-area p:last-child {
+  margin-bottom: 0 !important;
+}
+
+.sc-wysiwyg-help {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 4px;
+  margin-bottom: 0;
+  line-height: 1.4;
 }
 
 /* ==========================================================================

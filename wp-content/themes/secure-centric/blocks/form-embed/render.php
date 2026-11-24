@@ -39,13 +39,13 @@ if ( $is_download_layout ) :
     $eyebrow = isset( $attributes['eyebrow'] ) ? trim( str_replace( array( 'U0026', 'u0026' ), '&', $attributes['eyebrow'] ) ) : ( ! empty( $attributes['infoEyebrow'] ) ? $attributes['infoEyebrow'] : '// INSTANT RESOURCE ACCESS' );
     
     // Contextual Form Heading
-    $heading = ! empty( $form_title ) ? $form_title : ( ! empty( $info_title ) ? $info_title : ( ! empty( $title ) && 'Book a 30-Minute Scoping Call' !== $title ? $title : 'Download the Compliance Checklist' ) );
+    $heading = ! empty( $form_title ) ? $form_title : ( ! empty( $info_title ) ? $info_title : ( ! empty( $title ) ? $title : 'Download the Compliance Checklist' ) );
     
     // Contextual Description
-    $description = ! empty( $attributes['formSubtitle'] ) ? $attributes['formSubtitle'] : ( ! empty( $attributes['infoDesc'] ) ? $attributes['infoDesc'] : ( ! empty( $attributes['subtitle'] ) && false === stripos( $attributes['subtitle'], 'Bilateral NDA' ) ? $attributes['subtitle'] : 'Excel and PDF workbook delivered to your corporate email immediately.' ) );
+    $description = ! empty( $attributes['formSubtitle'] ) ? $attributes['formSubtitle'] : ( ! empty( $attributes['infoDesc'] ) ? $attributes['infoDesc'] : ( ! empty( $attributes['subtitle'] ) ? $attributes['subtitle'] : 'Excel and PDF workbook delivered to your corporate email immediately.' ) );
     
     $doc_badge   = ! empty( $attributes['docBadge'] ) ? $attributes['docBadge'] : 'OFFICIAL DEFENSE CONTRACTOR WORKBOOK';
-    $btn_text    = ( ! empty( $attributes['submitBtnText'] ) && 'Submit Discovery Call Request →' !== $attributes['submitBtnText'] && 'Contact our team' !== $attributes['submitBtnText'] ) ? $attributes['submitBtnText'] : 'Download Free Checklist →';
+    $btn_text    = ! empty( $attributes['submitBtnText'] ) ? $attributes['submitBtnText'] : 'Download Free Checklist →';
     $privacy_note= ! empty( $attributes['privacyNote'] ) ? $attributes['privacyNote'] : '🔒 Strictly confidential. No spam guarantee.';
 
     // Contextual Workbook Title for Document Mock Card
