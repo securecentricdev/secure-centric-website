@@ -1996,35 +1996,39 @@ body.mobile-preview-mode .roadmap-timeline-nav {
   font-weight: 700;
 }
 
-/* Iconbox Highlight */
-.iconbox-card {
-  background-color: var(--color-white);
-  border: 2px solid var(--color-electric-blue);
-  border-radius: var(--radius-sm);
-  padding: 36px 32px;
-  box-shadow: 0 6px 20px rgba(47, 91, 255, 0.06);
+/* Iconbox Highlight (Clean borderless header + 2-column white pill cards) */
+.iconbox-clean-wrap {
+  width: 100%;
 }
-.iconbox-header {
-  display: flex;
-  gap: 20px;
-  align-items: flex-start;
-  margin-bottom: 24px;
+.iconbox-clean-header {
+  margin-bottom: 28px;
 }
-.iconbox-symbol {
-  font-size: 2.2rem;
-  background-color: var(--color-soft-blue);
-  width: 54px;
-  height: 54px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+.iconbox-clean-title {
+  margin: 0 0 10px;
+  color: #0B1437;
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.iconbox-clean-lead {
+  margin: 0;
+  color: #64748B;
+  font-size: 1rem;
+  line-height: 1.55;
+  max-width: 720px;
+}
+.iconbox-clean-desc {
+  margin: 8px 0 0;
+  color: #475569;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  max-width: 720px;
 }
 .iconbox-points-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
 }
 @media (max-width: 768px) {
   .iconbox-points-grid {
@@ -2032,17 +2036,28 @@ body.mobile-preview-mode .roadmap-timeline-nav {
   }
 }
 .iconbox-point {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 16px 20px;
+  box-shadow: 0 2px 10px rgba(11, 20, 55, 0.04);
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
   font-size: 0.9375rem;
-  color: var(--color-navy);
-  line-height: 1.5;
+  font-weight: 500;
+  color: #1E293B;
+  line-height: 1.45;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.iconbox-point:hover {
+  transform: translateY(-1px);
+  border-color: #BFDBFE;
+  box-shadow: 0 6px 18px rgba(20, 101, 219, 0.08);
 }
 .iconbox-point svg {
-  color: var(--color-electric-blue);
+  color: #1465DB;
   flex-shrink: 0;
-  margin-top: 3px;
 }
 
 /* Pathways List */

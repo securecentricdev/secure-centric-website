@@ -35,29 +35,30 @@ if ( empty( $points ) && empty( $desc ) ) {
 
 <section class="section-ice py-section wp-block-inspect" data-wp-block="wp:group" data-wp-pattern="secure-centric/iconbox-highlight">
   <div class="site-container">
-    <div class="iconbox-card">
-      <div class="iconbox-header">
-        <div class="iconbox-symbol">🏢</div>
-        <div>
-          <?php if ( ! empty( $eyebrow ) ) : ?>
+    <div class="iconbox-clean-wrap">
+      <div class="iconbox-clean-header">
+        <?php if ( ! empty( $eyebrow ) ) : ?>
           <span class="section-eyebrow"><?php echo esc_html( $eyebrow ); ?></span>
-          <?php endif; ?>
-          <h3 style="margin-bottom: 10px; color: var(--color-navy);"><?php echo esc_html( $title ); ?></h3>
-          <p style="font-size: 1.0625rem; color: var(--color-navy); font-weight: 600;"><?php echo esc_html( $lead ); ?></p>
-          <?php if ( ! empty( $desc ) ) : ?>
-          <p style="font-size: 1rem; color: var(--color-body-text); line-height: 1.6; margin-top: 10px;"><?php echo esc_html( $desc ); ?></p>
-          <?php endif; ?>
-        </div>
+        <?php endif; ?>
+        <?php if ( ! empty( $title ) ) : ?>
+          <h2 class="iconbox-clean-title"><?php echo esc_html( $title ); ?></h2>
+        <?php endif; ?>
+        <?php if ( ! empty( $lead ) ) : ?>
+          <p class="iconbox-clean-lead"><?php echo esc_html( $lead ); ?></p>
+        <?php endif; ?>
+        <?php if ( ! empty( $desc ) ) : ?>
+          <p class="iconbox-clean-desc"><?php echo esc_html( $desc ); ?></p>
+        <?php endif; ?>
       </div>
       <?php if ( ! empty( $points ) ) : ?>
-      <div class="iconbox-points-grid">
-        <?php foreach ( $points as $pt ) : ?>
-          <div class="iconbox-point">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            <span><?php echo esc_html( $pt ); ?></span>
-          </div>
-        <?php endforeach; ?>
-      </div>
+        <div class="iconbox-points-grid">
+          <?php foreach ( $points as $pt ) : ?>
+            <div class="iconbox-point">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span><?php echo esc_html( $pt ); ?></span>
+            </div>
+          <?php endforeach; ?>
+        </div>
       <?php endif; ?>
     </div>
   </div>
