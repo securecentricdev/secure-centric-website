@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/blog-for-boss",
+  "version": "1.0.0",
+  "title": "Blog For Your Boss Card",
+  "category": "custom-blocks",
+  "icon": "businessperson",
+  "description": "Forwardable executive briefing card with 3 concise bullet summaries.",
+  "keywords": [
+    "boss",
+    "executive",
+    "briefing",
+    "summary",
+    "decision"
+  ],
+  "textdomain": "secure-centric",
+  "attributes": {
+    "eyebrow": {
+      "type": "string",
+      "default": "// FOR YOUR BOSS"
+    },
+    "line1Label": {
+      "type": "string",
+      "default": "What\u2019s required:"
+    },
+    "line1Text": {
+      "type": "string",
+      "default": "CUI must live in an environment that meets DFARS 252.204-7012."
+    },
+    "line2Label": {
+      "type": "string",
+      "default": "The decision:"
+    },
+    "line2Text": {
+      "type": "string",
+      "default": "a smaller enclave or a full company move."
+    },
+    "line3Label": {
+      "type": "string",
+      "default": "Next step:"
+    },
+    "line3Text": {
+      "type": "string",
+      "default": "map CUI flows, then compare both options\u2019 cost."
+    }
+  },
+  "render": "file:./render.php"
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/blog-cta-band",
+  "version": "1.0.0",
+  "title": "Blog Consultation CTA Band",
+  "category": "custom-blocks",
+  "icon": "phone",
+  "description": "Dark consultation conversion band appearing right above the footer.",
+  "keywords": [
+    "cta",
+    "consultation",
+    "booking",
+    "requirements",
+    "cmmc"
+  ],
+  "textdomain": "secure-centric",
+  "attributes": {
+    "title": {
+      "type": "string",
+      "default": "Your CMMC Requirements Are Defined. Let\u2019s Address Them."
+    },
+    "description": {
+      "type": "string",
+      "default": "Talk with Secure-Centric about your contract requirements, current security posture, and the steps toward CMMC compliance."
+    },
+    "btnText": {
+      "type": "string",
+      "default": "Schedule a 30-Minute Consultation"
+    },
+    "btnUrl": {
+      "type": "string",
+      "default": "https://api.leadconnectorhq.com/widget/booking/nZAjs4Kt86aEyfpwhcll"
+    }
+  },
+  "render": "file:./render.php"
+}

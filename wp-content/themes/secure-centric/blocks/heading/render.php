@@ -15,7 +15,7 @@ $subtitle       = ! empty( $attributes['subtitle'] ) ? $attributes['subtitle'] :
 $text_align     = ! empty( $attributes['textAlign'] ) ? $attributes['textAlign'] : 'left';
 $theme          = ! empty( $attributes['theme'] ) ? $attributes['theme'] : 'royal-blue';
 $wrap_container = isset( $attributes['wrapContainer'] ) ? (bool) $attributes['wrapContainer'] : true;
-$margin_bottom  = ! empty( $attributes['marginBottom'] ) ? $attributes['marginBottom'] : '32px';
+$margin_bottom  = ! empty( $attributes['marginBottom'] ) ? $attributes['marginBottom'] : '16px';
 
 if ( empty( $heading ) ) {
     $heading = 'Section Heading';
@@ -23,7 +23,7 @@ if ( empty( $heading ) ) {
 
 if ( function_exists( 'sc_clean_text' ) ) {
     $heading  = sc_clean_text( $heading );
-    $subtitle = sc_clean_text( $subtitle );
+    $subtitle = function_exists( 'sc_clean_subtitle' ) ? sc_clean_subtitle( $subtitle ) : sc_clean_text( $subtitle );
 }
 
 // Dark distinguishable heading color from website palette (Electric Blue Pressed #1735B8)
@@ -57,7 +57,7 @@ $anchor_attr = $anchor ? ' id="' . esc_attr( $anchor ) . '"' : '';
 ?>
 
 <?php if ( $wrap_container ) : ?>
-<div class="site-container wp-block-inspect" data-wp-block="wp:heading"<?php echo $anchor_attr; ?>>
+<div class="site-container wp-block-inspect sc-heading-container" data-wp-block="wp:heading"<?php echo $anchor_attr; ?>>
 <?php endif; ?>
 
   <div class="sc-heading-block sc-heading-align-<?php echo esc_attr( $text_align ); ?>" style="<?php echo esc_attr( $wrap_style ); ?>">
@@ -65,9 +65,14 @@ $anchor_attr = $anchor ? ' id="' . esc_attr( $anchor ) . '"' : '';
       <?php echo esc_html( $heading ); ?>
     </<?php echo esc_attr( $level ); ?>>
     <?php if ( ! empty( $subtitle ) ) : ?>
-      <p class="sc-heading-subtitle" style="<?php echo esc_attr( $sub_color_style . ' ' . $sub_max_w ); ?> font-size: 1.05rem; line-height: 1.6; margin-top: 0; margin-bottom: 0;">
-        <?php echo esc_html( $subtitle ); ?>
-      </p>
+      <div class="sc-heading-subtitle" style="<?php echo esc_attr( $sub_color_style . ' ' . $sub_max_w ); ?> font-size: 1.05rem; line-height: 1.6; margin-top: 0; margin-bottom: 0;">
+        <?php
+        $allowed_sub = wp_kses_allowed_html( 'post' );
+        $allowed_sub['a']['target'] = true;
+        $allowed_sub['a']['rel'] = true;
+        echo wp_kses( $subtitle, $allowed_sub );
+        ?>
+      </div>
     <?php endif; ?>
   </div>
 

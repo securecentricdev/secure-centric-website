@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $eyebrow = isset( $attributes['eyebrow'] ) ? trim( str_replace( array( 'U0026', 'u0026' ), '&', $attributes['eyebrow'] ) ) : '// VERIFIED DEFENSE METRICS';
 $title    = ! empty( $attributes['title'] ) ? $attributes['title'] : 'CMMC By the Numbers';
-$subtitle = ! empty( $attributes['subtitle'] ) ? $attributes['subtitle'] : 'CMMC compliance numbers grounded in Department of War regulatory criteria.';
+$subtitle = ! empty( $attributes['subtitle'] ) ? ( function_exists( 'sc_clean_subtitle' ) ? sc_clean_subtitle( $attributes['subtitle'] ) : trim( preg_replace( '/<\/?p\b[^>]*>/i', '', $attributes['subtitle'] ) ) ) : 'CMMC compliance numbers grounded in Department of War regulatory criteria.';
 
 $stats = array();
 if ( ! empty( $attributes['statsData'] ) ) {

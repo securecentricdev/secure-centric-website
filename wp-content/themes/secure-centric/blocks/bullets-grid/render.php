@@ -77,7 +77,7 @@ if ( empty( $bullets ) ) {
 if ( function_exists( 'sc_clean_text' ) ) {
     $eyebrow  = sc_clean_text( $eyebrow );
     $title    = sc_clean_text( $title );
-    $subtitle = sc_clean_text( $subtitle );
+    $subtitle = function_exists( 'sc_clean_subtitle' ) ? sc_clean_subtitle( $subtitle ) : sc_clean_text( $subtitle );
     $bullets  = sc_clean_text( $bullets );
 }
 

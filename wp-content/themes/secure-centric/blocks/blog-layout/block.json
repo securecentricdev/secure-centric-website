@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/blog-layout",
+  "version": "1.0.0",
+  "title": "Blog Layout & Sidebar",
+  "category": "custom-blocks",
+  "icon": "columns",
+  "description": "Two-column blog layout with sticky 'On this page' table of contents, free CUI session promo card, and main article area.",
+  "keywords": [
+    "blog",
+    "layout",
+    "sidebar",
+    "toc",
+    "article"
+  ],
+  "textdomain": "secure-centric",
+  "supports": {
+    "align": [
+      "wide",
+      "full"
+    ],
+    "innerBlocks": true
+  },
+  "attributes": {
+    "promoTitle": {
+      "type": "string",
+      "default": "Not sure if you handle CUI?"
+    },
+    "promoDesc": {
+      "type": "string",
+      "default": "Find out before you spend on CMMC."
+    },
+    "promoBtnText": {
+      "type": "string",
+      "default": "Book my free CUI session"
+    },
+    "promoBtnUrl": {
+      "type": "string",
+      "default": "/cui-session/"
+    }
+  },
+  "render": "file:./render.php"
+}

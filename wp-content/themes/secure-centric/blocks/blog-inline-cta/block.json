@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/blog-inline-cta",
+  "version": "1.0.0",
+  "title": "Blog Inline CTA Card",
+  "category": "custom-blocks",
+  "icon": "button",
+  "description": "Mid-article conversion card with dark navy background, inquiry text, and action button.",
+  "keywords": [
+    "cta",
+    "cui",
+    "session",
+    "booking",
+    "inline"
+  ],
+  "textdomain": "secure-centric",
+  "attributes": {
+    "title": {
+      "type": "string",
+      "default": "Not sure if you handle CUI?"
+    },
+    "description": {
+      "type": "string",
+      "default": "Find out where it\u2019s likely showing up before you spend time and money on CMMC."
+    },
+    "btnText": {
+      "type": "string",
+      "default": "Book my free CUI session"
+    },
+    "btnUrl": {
+      "type": "string",
+      "default": "/cui-session/"
+    },
+    "subtext": {
+      "type": "string",
+      "default": "No cost and no obligation."
+    }
+  },
+  "render": "file:./render.php"
+}

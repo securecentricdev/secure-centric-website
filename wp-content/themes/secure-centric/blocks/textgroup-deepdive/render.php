@@ -51,7 +51,7 @@ if ( empty( $sections ) ) {
 if ( function_exists( 'sc_clean_text' ) ) {
     $eyebrow  = sc_clean_text( $eyebrow );
     $title    = sc_clean_text( $title );
-    $subtitle = sc_clean_text( $subtitle );
+    $subtitle = function_exists( 'sc_clean_subtitle' ) ? sc_clean_subtitle( $subtitle ) : trim( preg_replace( '/<\/?p\b[^>]*>/i', '', $subtitle ) );
     $sections = sc_clean_text( $sections );
 }
 
@@ -82,6 +82,45 @@ if ( ! function_exists( 'sc_render_deepdive_section_content' ) ) {
                 $final_output .= wp_kses_post( wpautop( $processed ) ) . "\n";
                 continue;
             }
+
+            $allowed_html = wp_kses_allowed_html( 'post' );
+            $allowed_html['a'] = array(
+                'href'   => true,
+                'title'  => true,
+                'target' => true,
+                'rel'    => true,
+                'class'  => true,
+                'id'     => true,
+                'style'  => true,
+            );
+            $allowed_html['strong'] = array();
+            $allowed_html['b']      = array();
+            $allowed_html['em']     = array();
+            $allowed_html['i']      = array();
+            $allowed_html['span']   = array( 'class' => true, 'style' => true );
+            $allowed_html['code']   = array();
+            $allowed_html['br']     = array();
+
+            $format_line = function( $line ) use ( $allowed_html ) {
+                $line = wp_unslash( $line );
+
+                // Convert Markdown links: [Anchor Text](url) or [Anchor Text](url "Title")
+                $line = preg_replace_callback( '/\[([^\]]+)\]\(([^)\s]+)(?:\s+["\']([^"\']*)["\'])?\)/u', function( $m ) {
+                    $anchor = $m[1];
+                    $url    = esc_url( $m[2] );
+                    $title  = ! empty( $m[3] ) ? ' title="' . esc_attr( $m[3] ) . '"' : '';
+                    $target = '';
+                    if ( preg_match( '/^https?:\/\//i', $m[2] ) && strpos( $m[2], 'secure-centric.com' ) === false ) {
+                        $target = ' target="_blank" rel="noopener noreferrer"';
+                    }
+                    return '<a href="' . $url . '"' . $title . $target . '>' . $anchor . '</a>';
+                }, $line );
+
+                // Convert Markdown **bold**
+                $line = preg_replace( '/\*\*(.*?)\*\*/', '<strong>$1</strong>', $line );
+
+                return wp_kses( $line, $allowed_html );
+            };
 
             // Parse lines for markdown paragraphs, checklists (✓), bullets (-, *, •), and numbered lists (1.)
             $lines = preg_split( '/\r\n|\r|\n/', $text );
@@ -124,8 +163,8 @@ if ( ! function_exists( 'sc_render_deepdive_section_content' ) ) {
                         $in_list = true;
                         $list_type = 'checklist';
                     }
-                    $item_content = preg_replace( '/\*\*(.*?)\*\*/', '<strong>$1</strong>', $m[2] );
-                    $final_output .= '  <li><span class="check-icon">✓</span><span>' . wp_kses_post( $item_content ) . "</span></li>\n";
+                    $item_content = $format_line( $m[2] );
+                    $final_output .= '  <li><span class="check-icon">✓</span><span>' . $item_content . "</span></li>\n";
                 }
                 // Check for bullet: -, *, •, –, +
                 elseif ( preg_match( '/^([-*•–+]|\x{2022})\s+(.*)$/u', $trimmed, $m ) ) {
@@ -136,8 +175,8 @@ if ( ! function_exists( 'sc_render_deepdive_section_content' ) ) {
                         $in_list = true;
                         $list_type = 'bullets';
                     }
-                    $item_content = preg_replace( '/\*\*(.*?)\*\*/', '<strong>$1</strong>', $m[2] );
-                    $final_output .= '  <li>' . wp_kses_post( $item_content ) . "</li>\n";
+                    $item_content = $format_line( $m[2] );
+                    $final_output .= '  <li>' . $item_content . "</li>\n";
                 }
                 // Check for numbered list: 1. or 1)
                 elseif ( preg_match( '/^(\d+[\.)]\s+)(.*)$/', $trimmed, $m ) ) {
@@ -148,12 +187,12 @@ if ( ! function_exists( 'sc_render_deepdive_section_content' ) ) {
                         $in_list = true;
                         $list_type = 'ol';
                     }
-                    $item_content = preg_replace( '/\*\*(.*?)\*\*/', '<strong>$1</strong>', $m[2] );
-                    $final_output .= '  <li>' . wp_kses_post( $item_content ) . "</li>\n";
+                    $item_content = $format_line( $m[2] );
+                    $final_output .= '  <li>' . $item_content . "</li>\n";
                 } else {
                     $close_list();
-                    $p_content = preg_replace( '/\*\*(.*?)\*\*/', '<strong>$1</strong>', $trimmed );
-                    $p_buffer[] = wp_kses_post( $p_content );
+                    $p_content = $format_line( $trimmed );
+                    $p_buffer[] = $p_content;
                 }
             }
 
@@ -173,7 +212,21 @@ if ( ! function_exists( 'sc_render_deepdive_section_content' ) ) {
       <span class="section-eyebrow"><?php echo esc_html( $eyebrow ); ?></span>
       <?php endif; ?>
       <h2 style="margin-bottom: 16px;"><?php echo esc_html( $title ); ?></h2>
-      <p style="color: var(--color-body-text); font-size: 1.05rem; line-height: 1.7;"><?php echo esc_html( $subtitle ); ?></p>
+      <?php if ( ! empty( $subtitle ) ) : ?>
+      <p style="color: var(--color-body-text); font-size: 1.05rem; line-height: 1.7;">
+        <?php
+        $allowed_inline = array(
+            'a'      => array( 'href' => true, 'title' => true, 'target' => true, 'rel' => true, 'class' => true ),
+            'strong' => array(),
+            'b'      => array(),
+            'em'     => array(),
+            'i'      => array(),
+            'span'   => array( 'class' => true, 'style' => true ),
+        );
+        echo wp_kses( $subtitle, $allowed_inline );
+        ?>
+      </p>
+      <?php endif; ?>
     </div>
     <div class="textgroup-list">
       <?php foreach ( $sections as $i => $sec ) : ?>
@@ -181,6 +234,9 @@ if ( ! function_exists( 'sc_render_deepdive_section_content' ) ) {
         $sec_title = ! empty( $sec['title'] ) ? $sec['title'] : 'Section ' . ( $i + 1 );
         $sec_tag   = ! empty( $sec['tag'] ) ? $sec['tag'] : '';
         $sec_sub   = ! empty( $sec['sub'] ) ? $sec['sub'] : ( ! empty( $sec['subtitle'] ) ? $sec['subtitle'] : '' );
+        if ( ! empty( $sec_sub ) ) {
+            $sec_sub = function_exists( 'sc_clean_subtitle' ) ? sc_clean_subtitle( $sec_sub ) : trim( preg_replace( '/<\/?p\b[^>]*>/i', '', $sec_sub ) );
+        }
 
         $raw_content = '';
         if ( isset( $sec['body'] ) && '' !== $sec['body'] ) {
@@ -201,7 +257,9 @@ if ( ! function_exists( 'sc_render_deepdive_section_content' ) ) {
           <?php endif; ?>
           <h3 class="textgroup-title"><?php echo esc_html( $sec_title ); ?></h3>
           <?php if ( ! empty( $sec_sub ) ) : ?>
-            <p class="textgroup-sub" style="font-size: 1.05rem; font-weight: 600; color: var(--color-navy); margin-bottom: 16px; line-height: 1.5;"><?php echo esc_html( $sec_sub ); ?></p>
+            <p class="textgroup-sub" style="font-size: 1.05rem; font-weight: 600; color: var(--color-navy); margin-bottom: 16px; line-height: 1.5;">
+              <?php echo wp_kses( $sec_sub, $allowed_inline ); ?>
+            </p>
           <?php endif; ?>
           <div class="textgroup-content">
             <?php echo sc_render_deepdive_section_content( $raw_content ); ?>

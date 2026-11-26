@@ -1,0 +1,61 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/blog-claimed-verified",
+  "version": "1.0.0",
+  "title": "Blog Claimed vs. Verified Table",
+  "category": "custom-blocks",
+  "icon": "table-col-after",
+  "description": "Comparison table displaying paper claims versus real-world site verifications.",
+  "keywords": [
+    "claimed",
+    "verified",
+    "table",
+    "audit",
+    "assessment"
+  ],
+  "textdomain": "secure-centric",
+  "attributes": {
+    "col1Header": {
+      "type": "string",
+      "default": "CLAIMED (ON PAPER)"
+    },
+    "col2Header": {
+      "type": "string",
+      "default": "VERIFIED (IN PRACTICE)"
+    },
+    "row1Claim": {
+      "type": "string",
+      "default": "\u201cAll CUI stays in our enclave.\u201d"
+    },
+    "row1Verify": {
+      "type": "string",
+      "default": "Check where drawings land when a buyer emails them."
+    },
+    "row2Claim": {
+      "type": "string",
+      "default": "\u201cMFA is on for everyone.\u201d"
+    },
+    "row2Verify": {
+      "type": "string",
+      "default": "Check the VPN, the remote-support tool and admin logins too."
+    },
+    "row3Claim": {
+      "type": "string",
+      "default": "\u201cOnly engineering handles CUI.\u201d"
+    },
+    "row3Verify": {
+      "type": "string",
+      "default": "Check purchasing, quality and shipping inboxes."
+    },
+    "row4Claim": {
+      "type": "string",
+      "default": ""
+    },
+    "row4Verify": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "render": "file:./render.php"
+}

@@ -1,0 +1,89 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/blog-related-articles",
+  "version": "1.0.0",
+  "title": "Blog Related Articles Grid",
+  "category": "custom-blocks",
+  "icon": "grid-view",
+  "description": "Three-column grid showcasing related CMMC intelligence and guide articles.",
+  "keywords": [
+    "related",
+    "articles",
+    "posts",
+    "grid",
+    "keep reading"
+  ],
+  "textdomain": "secure-centric",
+  "attributes": {
+    "eyebrow": {
+      "type": "string",
+      "default": "// KEEP READING"
+    },
+    "title": {
+      "type": "string",
+      "default": "Related articles"
+    },
+    "card1Tag": {
+      "type": "string",
+      "default": "WHAT CHANGED"
+    },
+    "card1Title": {
+      "type": "string",
+      "default": "CMMC Update: What Changed, What Didn\u2019t"
+    },
+    "card1ReadTime": {
+      "type": "string",
+      "default": "5 min read"
+    },
+    "card1Url": {
+      "type": "string",
+      "default": "/cmmc/"
+    },
+    "card1Image": {
+      "type": "string",
+      "default": ""
+    },
+    "card2Tag": {
+      "type": "string",
+      "default": "SELF-ASSESSMENT"
+    },
+    "card2Title": {
+      "type": "string",
+      "default": "How to Score Your SPRS Self-Assessment Honestly"
+    },
+    "card2ReadTime": {
+      "type": "string",
+      "default": "6 min read"
+    },
+    "card2Url": {
+      "type": "string",
+      "default": "/resources/checklist/level-2/"
+    },
+    "card2Image": {
+      "type": "string",
+      "default": ""
+    },
+    "card3Tag": {
+      "type": "string",
+      "default": "FIELD NOTES"
+    },
+    "card3Title": {
+      "type": "string",
+      "default": "MFA on Paper vs. in Practice"
+    },
+    "card3ReadTime": {
+      "type": "string",
+      "default": "4 min read"
+    },
+    "card3Url": {
+      "type": "string",
+      "default": "/nist-800-171/"
+    },
+    "card3Image": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "render": "file:./render.php"
+}

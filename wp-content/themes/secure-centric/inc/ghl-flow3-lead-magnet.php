@@ -38,6 +38,13 @@ function sc_get_lead_magnet_resources() {
             'file_name' => 'how-to-detect-unmarked-cui-guide.pdf',
             'url'       => $base_url . 'how-to-detect-unmarked-cui-guide.pdf',
         ),
+        'cmmc-process' => array(
+            'id'        => 'cmmc-process',
+            'name'      => 'CMMC Process Roadmap Guide',
+            'tag_slug'  => 'cmmc-process-roadmap-guide',
+            'file_name' => 'cmmc-level-2-compliance-checklist.pdf',
+            'url'       => $base_url . 'cmmc-level-2-compliance-checklist.pdf',
+        ),
     );
 }
 
@@ -52,7 +59,12 @@ function sc_detect_matched_resource( $page_url = '', $form_id = 0 ) {
     $resources = sc_get_lead_magnet_resources();
     $url_lower = strtolower( (string) $page_url );
 
-    // 1. Check for Unmarked CUI & CUI guides
+    // 1. Check for CMMC Process Roadmap
+    if ( false !== strpos( $url_lower, 'cmmc-process' ) ) {
+        return $resources['cmmc-process'];
+    }
+
+    // 2. Check for Unmarked CUI & CUI guides
     if ( false !== strpos( $url_lower, 'unmarked-cui' ) ||
          false !== strpos( $url_lower, '/cui/' ) ||
          false !== strpos( $url_lower, 'enclave' ) ||
@@ -60,12 +72,12 @@ function sc_detect_matched_resource( $page_url = '', $form_id = 0 ) {
         return $resources['unmarked-cui'];
     }
 
-    // 2. Check for Level 1 Checklist
+    // 3. Check for Level 1 Checklist
     if ( false !== strpos( $url_lower, 'level-1' ) ) {
         return $resources['level-1'];
     }
 
-    // 3. Default to Level 2 Compliance Checklist (Flagship 110-control checklist)
+    // 4. Default to Level 2 Compliance Checklist (Flagship 110-control checklist)
     return $resources['level-2'];
 }
 
@@ -78,7 +90,7 @@ function sc_detect_matched_resource( $page_url = '', $form_id = 0 ) {
  * @return array|WP_Error
  */
 function sc_dispatch_ghl_flow3_webhook( $entry_data, $resource, $source_url ) {
-    $webhook_url = 'https://services.leadconnectorhq.com/hooks/WMj6saOcBwOMZmggMv4l/webhook-trigger/JaplJZpdWAub1oAZHgh6';
+    $webhook_url = get_option( 'sc_ghl_flow3_webhook', 'https://services.leadconnectorhq.com/hooks/WMj6saOcBwOMZmggMv4l/webhook-trigger/JaplJZpdWAub1oAZHgh6' );
 
     $full_name  = ! empty( $entry_data['name'] ) ? trim( sanitize_text_field( $entry_data['name'] ) ) : '';
     $name_parts = explode( ' ', $full_name, 2 );
@@ -104,15 +116,22 @@ function sc_dispatch_ghl_flow3_webhook( $entry_data, $resource, $source_url ) {
         'last_name'           => $last_name,
         'name'                => $full_name,
         'email'               => $email,
-        'company_name'        => $company,
-        'phone'               => $phone,
-        'lead_magnet_name'    => $resource['name'],
-        'resource_name'       => $resource['name'],
-        'resource_url'        => $resource['url'],
-        'file_url'            => $resource['url'],
-        'activity_type'       => 'resource_download',
-        'last_website_action' => 'Resource Download',
-        'source_page_url'     => $source_url,
+        'company_name'         => $company,
+        'phone'                => $phone,
+        'form_id'              => 102,
+        'notes'                => 'Downloaded: ' . $resource['name'] . "\nFile: " . $resource['url'] . "\nPage: " . $source_url,
+        'source'               => 'Secure-Centric Website',
+        'lead_magnet_name'     => $resource['name'],
+        'checklist_name'       => $resource['name'],
+        'checklist_downloaded' => $resource['name'],
+        'downloaded_checklist' => $resource['name'],
+        'which_checklist'      => $resource['name'],
+        'resource_name'        => $resource['name'],
+        'resource_url'         => $resource['url'],
+        'file_url'             => $resource['url'],
+        'activity_type'        => 'resource_download',
+        'last_website_action'  => 'Resource Download',
+        'source_page_url'      => $source_url,
         'utm_source'          => ! empty( $utm['utm_source'] ) ? $utm['utm_source'] : '',
         'utm_medium'          => ! empty( $utm['utm_medium'] ) ? $utm['utm_medium'] : '',
         'utm_campaign'        => ! empty( $utm['utm_campaign'] ) ? $utm['utm_campaign'] : '',
@@ -124,6 +143,11 @@ function sc_dispatch_ghl_flow3_webhook( $entry_data, $resource, $source_url ) {
         ),
         'submitted_at'        => current_time( 'mysql' ),
     );
+
+    // Apply user field filtering if configured in Settings -> GHL Webhooks
+    if ( function_exists( 'sc_filter_payload_by_enabled_fields' ) ) {
+        $payload = sc_filter_payload_by_enabled_fields( $payload, 'flow3' );
+    }
 
     $response = wp_remote_post( $webhook_url, array(
         'method'      => 'POST',

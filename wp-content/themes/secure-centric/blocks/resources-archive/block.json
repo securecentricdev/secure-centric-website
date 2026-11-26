@@ -41,6 +41,10 @@
       "type": "string",
       "default": "Checklists"
     },
+    "tabArticlesLabel": {
+      "type": "string",
+      "default": "Articles"
+    },
     "tabVideosLabel": {
       "type": "string",
       "default": "Videos"
@@ -56,6 +60,22 @@
     "checklistsData": {
       "type": "string",
       "default": "[{\"type\":\"Checklist\",\"title\":\"CMMC 2.0 Level 2 Compliance Checklist\",\"desc\":\"Track all 110 requirements, assign owners and line up your evidence before assessment day.\",\"tags\":\"110 requirements · Excel + PDF\",\"link\":\"/resources/checklist/level-2/\",\"ctaText\":\"Download free →\",\"icon\":\"checklist\"},{\"type\":\"Checklist\",\"title\":\"CMMC Level 1 Readiness Checklist\",\"desc\":\"Check your Federal Contract Information safeguards against all 15 requirements before your annual self-assessment.\",\"tags\":\"15 requirements · Excel + PDF\",\"link\":\"/resources/checklist/level-1/\",\"ctaText\":\"Download free →\",\"icon\":\"document\"},{\"type\":\"Checklist\",\"title\":\"How to Detect Unmarked CUI\",\"desc\":\"Find CUI that arrives without markings, across distribution statements, legacy labels and contracts.\",\"tags\":\"CUI identification · Excel + PDF\",\"link\":\"/resources/checklist/unmarked-cui/\",\"ctaText\":\"Download free →\",\"icon\":\"search\"}]"
+    },
+    "articlesTitle": {
+      "type": "string",
+      "default": "Articles & Insights"
+    },
+    "articlesSubtitle": {
+      "type": "string",
+      "default": "Practical CMMC and NIST SP 800-171 guidance from our Registered Practitioners."
+    },
+    "articlesArchiveText": {
+      "type": "string",
+      "default": "All articles →"
+    },
+    "articlesArchiveUrl": {
+      "type": "string",
+      "default": "/blog/"
     },
     "videosTitle": {
       "type": "string",

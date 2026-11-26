@@ -16,10 +16,33 @@ $description        = ! empty( $attributes['description'] ) ? $attributes['descr
 
 $tab_all_label        = ! empty( $attributes['tabAllLabel'] ) ? $attributes['tabAllLabel'] : 'All';
 $tab_checklists_label = ! empty( $attributes['tabChecklistsLabel'] ) ? $attributes['tabChecklistsLabel'] : 'Checklists';
+$tab_articles_label   = ! empty( $attributes['tabArticlesLabel'] ) ? $attributes['tabArticlesLabel'] : 'Articles';
 $tab_videos_label     = ! empty( $attributes['tabVideosLabel'] ) ? $attributes['tabVideosLabel'] : 'Videos';
 
 $checklists_title    = ! empty( $attributes['checklistsTitle'] ) ? $attributes['checklistsTitle'] : 'Checklists';
 $checklists_subtitle = ! empty( $attributes['checklistsSubtitle'] ) ? $attributes['checklistsSubtitle'] : 'Free downloads in Excel and PDF.';
+
+$articles_title        = ! empty( $attributes['articlesTitle'] ) ? $attributes['articlesTitle'] : 'Articles & Insights';
+$articles_subtitle     = ! empty( $attributes['articlesSubtitle'] ) ? $attributes['articlesSubtitle'] : 'Practical CMMC and NIST SP 800-171 guidance from our Registered Practitioners.';
+$articles_archive_text = ! empty( $attributes['articlesArchiveText'] ) ? $attributes['articlesArchiveText'] : 'All articles →';
+$articles_archive_url  = ! empty( $attributes['articlesArchiveUrl'] ) ? ( function_exists( 'sc_resolve_page_url' ) ? sc_resolve_page_url( $attributes['articlesArchiveUrl'] ) : $attributes['articlesArchiveUrl'] ) : home_url( '/blog/' );
+
+// Query latest 3 published blog posts
+$articles_posts = array();
+$blog_args = array(
+    'post_type'           => array( 'sc_blog', 'post' ),
+    'post_status'         => 'publish',
+    'posts_per_page'      => 3,
+    'orderby'             => 'date',
+    'order'               => 'DESC',
+    'ignore_sticky_posts' => true,
+);
+$blog_query = new WP_Query( $blog_args );
+if ( $blog_query->have_posts() ) {
+    $articles_posts = $blog_query->posts;
+}
+wp_reset_postdata();
+$articles_count = count( $articles_posts );
 
 $videos_title        = ! empty( $attributes['videosTitle'] ) ? $attributes['videosTitle'] : 'Videos';
 $videos_subtitle     = ! empty( $attributes['videosSubtitle'] ) ? $attributes['videosSubtitle'] : 'Episodes from CMMC Uncovered and CMMC With Clarity on our YouTube channel.';
@@ -583,6 +606,11 @@ $unique_hub_id    = 'sc-res-hub-' . wp_unique_id();
         <button class="res-tab-btn" type="button" data-filter="checklists" aria-pressed="false">
           <?php echo esc_html( $tab_checklists_label ); ?> <b><?php echo esc_html( $checklists_count ); ?></b>
         </button>
+        <?php if ( ! empty( $articles_posts ) ) : ?>
+        <button class="res-tab-btn" type="button" data-filter="articles" aria-pressed="false">
+          <?php echo esc_html( $tab_articles_label ); ?> <b><?php echo esc_html( $articles_count ); ?></b>
+        </button>
+        <?php endif; ?>
         <button class="res-tab-btn" type="button" data-filter="videos" aria-pressed="false">
           <?php echo esc_html( $tab_videos_label ); ?> <b><?php echo esc_html( $videos_count ); ?></b>
         </button>
@@ -655,6 +683,116 @@ $unique_hub_id    = 'sc-res-hub-' . wp_unique_id();
         <?php endforeach; ?>
       </div>
     </section>
+
+    <?php if ( ! empty( $articles_posts ) ) : ?>
+    <!-- ARTICLES / BLOG SECTION -->
+    <section class="res-sec" id="articles-sec" data-res-sec="articles" aria-labelledby="h-articles">
+      <div class="res-sec-head">
+        <div>
+          <h2 id="h-articles"><?php echo esc_html( $articles_title ); ?></h2>
+          <?php if ( ! empty( $articles_subtitle ) ) : ?>
+            <p><?php echo esc_html( $articles_subtitle ); ?></p>
+          <?php endif; ?>
+        </div>
+        <?php if ( ! empty( $articles_archive_url ) ) : ?>
+          <a class="res-more-link" href="<?php echo esc_url( $articles_archive_url ); ?>">
+            <?php echo esc_html( $articles_archive_text ); ?>
+          </a>
+        <?php endif; ?>
+      </div>
+
+      <div class="res-grid">
+        <?php foreach ( $articles_posts as $art_post ) : ?>
+          <?php
+          $art_id    = $art_post->ID;
+          $art_title = get_the_title( $art_id );
+          $art_link  = get_permalink( $art_id );
+          $art_date  = get_the_date( 'M j, Y', $art_id );
+
+          // Category
+          $art_category = '';
+          $terms = get_the_terms( $art_id, 'blog_category' );
+          if ( empty( $terms ) || is_wp_error( $terms ) ) {
+              $terms = get_the_category( $art_id );
+          }
+          if ( ! empty( $terms ) && ! is_wp_error( $terms ) ) {
+              $art_category = $terms[0]->name;
+          }
+          if ( empty( $art_category ) && has_blocks( $art_post->post_content ) ) {
+              $pb_list = parse_blocks( $art_post->post_content );
+              foreach ( $pb_list as $pb ) {
+                  if ( 'secure-centric/blog-hero' === $pb['blockName'] && ! empty( $pb['attrs']['category'] ) ) {
+                      $art_category = $pb['attrs']['category'];
+                      break;
+                  }
+              }
+          }
+          if ( empty( $art_category ) ) {
+              $art_category = 'Article';
+          }
+
+          // Excerpt
+          $art_excerpt = get_the_excerpt( $art_id );
+          if ( empty( $art_excerpt ) && has_blocks( $art_post->post_content ) ) {
+              if ( ! isset( $pb_list ) ) {
+                  $pb_list = parse_blocks( $art_post->post_content );
+              }
+              foreach ( $pb_list as $pb ) {
+                  if ( 'secure-centric/blog-hero' === $pb['blockName'] && ! empty( $pb['attrs']['excerpt'] ) ) {
+                      $art_excerpt = $pb['attrs']['excerpt'];
+                      break;
+                  }
+              }
+          }
+          if ( empty( $art_excerpt ) ) {
+              $clean_c     = wp_strip_all_tags( strip_shortcodes( $art_post->post_content ) );
+              $art_excerpt = wp_trim_words( $clean_c, 24, '...' );
+          }
+
+          // Read time
+          $art_read_time = '';
+          if ( has_blocks( $art_post->post_content ) ) {
+              if ( ! isset( $pb_list ) ) {
+                  $pb_list = parse_blocks( $art_post->post_content );
+              }
+              foreach ( $pb_list as $pb ) {
+                  if ( 'secure-centric/blog-hero' === $pb['blockName'] && ! empty( $pb['attrs']['readTime'] ) ) {
+                      $art_read_time = $pb['attrs']['readTime'];
+                      break;
+                  }
+              }
+          }
+          if ( empty( $art_read_time ) ) {
+              $w_cnt         = str_word_count( wp_strip_all_tags( $art_post->post_content ) );
+              $art_read_time = max( 1, (int) ceil( $w_cnt / 200 ) ) . ' min read';
+          }
+          ?>
+          <a class="res-check-card res-article-card" href="<?php echo esc_url( $art_link ); ?>">
+            <span class="res-card-ico" aria-hidden="true" style="background: rgba(0, 212, 255, 0.12); color: #0077B6;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                <path d="M8 7h8M8 11h6"></path>
+              </svg>
+            </span>
+            <p class="res-card-type"><?php echo esc_html( $art_category ); ?></p>
+            <h3><?php echo esc_html( $art_title ); ?></h3>
+            <p class="res-card-desc"><?php echo esc_html( $art_excerpt ); ?></p>
+            <div class="res-card-meta">
+              <span><?php echo esc_html( $art_date ); ?></span>
+              <span><?php echo esc_html( $art_read_time ); ?></span>
+            </div>
+            <span class="res-card-cta">
+              Read article →
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14M13 6l6 6-6 6"></path>
+              </svg>
+            </span>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    </section>
+    <?php endif; ?>
 
     <!-- VIDEOS SECTION -->
     <section class="res-sec" id="videos-sec" data-res-sec="videos" aria-labelledby="h-videos">

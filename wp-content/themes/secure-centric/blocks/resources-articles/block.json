@@ -1,0 +1,65 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/resources-articles",
+  "version": "1.0.0",
+  "title": "Resources: Articles / Blog Section",
+  "category": "custom-blocks",
+  "icon": "admin-post",
+  "description": "Displays the latest published blog articles in a 3-column grid. Automatically hides itself and its hero filter bulb when 0 posts are published.",
+  "keywords": ["resources", "articles", "blog", "posts", "cmmc"],
+  "textdomain": "secure-centric",
+  "editorScript": "secure-centric-editor-blocks",
+  "attributes": {
+    "tabLabel": {
+      "type": "string",
+      "default": "Articles"
+    },
+    "sectionId": {
+      "type": "string",
+      "default": "articles"
+    },
+    "title": {
+      "type": "string",
+      "default": "Articles & Insights"
+    },
+    "subtitle": {
+      "type": "string",
+      "default": ""
+    },
+    "archiveText": {
+      "type": "string",
+      "default": ""
+    },
+    "archiveUrl": {
+      "type": "string",
+      "default": ""
+    },
+    "postsCount": {
+      "type": "number",
+      "default": 3
+    },
+    "ctaText": {
+      "type": "string",
+      "default": "Read article →"
+    },
+    "showCategory": {
+      "type": "boolean",
+      "default": true
+    },
+    "showExcerpt": {
+      "type": "boolean",
+      "default": true
+    },
+    "showMeta": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "supports": {
+    "html": false,
+    "align": ["full", "wide"]
+  },
+  "render": "file:./render.php",
+  "example": {}
+}

@@ -1,6 +1,6 @@
 <?php
 /**
- * CMMC Newsletter Floating Lead Popup
+ * CMMC Newsletter Floating Lead Popup & Sitewide Forms
  * Appears after 30% page scroll across all pages.
  *
  * @package SecureCentric
@@ -11,6 +11,116 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * AJAX Handler for Newsletter Subscription (Bottom Popup & Footer)
+ */
+function sc_handle_newsletter_subscription() {
+    $email = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
+    if ( ! is_email( $email ) ) {
+        wp_send_json_error( array( 'message' => 'Invalid email address' ) );
+    }
+
+    $full_name  = isset( $_POST['full_name'] ) ? sanitize_text_field( wp_unslash( $_POST['full_name'] ) ) : '';
+    $name_parts = explode( ' ', $full_name, 2 );
+    $first_name = ! empty( $name_parts[0] ) ? $name_parts[0] : '';
+    $last_name  = ! empty( $name_parts[1] ) ? $name_parts[1] : '';
+    $form_name  = isset( $_POST['form_name'] ) ? sanitize_text_field( wp_unslash( $_POST['form_name'] ) ) : 'Secure-Centric Newsletter Popup';
+    $source_url = isset( $_POST['source_page_url'] ) ? esc_url_raw( wp_unslash( $_POST['source_page_url'] ) ) : home_url();
+
+    // Flow 1 Webhook
+    $webhook_url = get_option( 'sc_ghl_flow1_webhook', 'https://services.leadconnectorhq.com/hooks/WMj6saOcBwOMZmggMv4l/webhook-trigger/d25QEncpiHDximq4fREr' );
+
+    $payload = array(
+        'first_name'          => $first_name,
+        'last_name'           => $last_name,
+        'name'                => $full_name,
+        'full_name'           => $full_name,
+        'email'               => $email,
+        'activity_type'       => 'newsletter_subscription',
+        'last_website_action' => 'Newsletter Subscription',
+        'form_name'           => $form_name,
+        'lead_magnet_name'    => 'Secure-Centric Newsletter',
+        'source_page_url'     => $source_url,
+        'tags'                => array( 'source - website', 'website - lead - newsletter' ),
+        'submitted_at'        => current_time( 'mysql' ),
+    );
+
+    // Apply user field filtering if configured in Settings -> GHL Webhooks
+    if ( function_exists( 'sc_filter_payload_by_enabled_fields' ) ) {
+        $payload = sc_filter_payload_by_enabled_fields( $payload, 'flow1' );
+    }
+
+    $response = wp_remote_post( $webhook_url, array(
+        'method'      => 'POST',
+        'timeout'     => 10,
+        'redirection' => 5,
+        'httpversion' => '1.1',
+        'blocking'    => true,
+        'headers'     => array(
+            'Content-Type' => 'application/json; charset=utf-8',
+        ),
+        'body'        => wp_json_encode( $payload ),
+    ) );
+
+    if ( is_wp_error( $response ) ) {
+        wp_send_json_error( array( 'message' => $response->get_error_message() ) );
+    }
+
+    wp_send_json_success( array( 'message' => 'Subscribed successfully' ) );
+}
+add_action( 'wp_ajax_sc_newsletter_subscribe', 'sc_handle_newsletter_subscription' );
+add_action( 'wp_ajax_nopriv_sc_newsletter_subscribe', 'sc_handle_newsletter_subscription' );
+
+/**
+ * AJAX Handler for CUI Session Lead capture (/cui-session/)
+ */
+function sc_handle_cui_session_request() {
+    $email = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
+    if ( ! is_email( $email ) ) {
+        wp_send_json_error( array( 'message' => 'Invalid email address' ) );
+    }
+
+    $full_name  = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+    $name_parts = explode( ' ', $full_name, 2 );
+    $first_name = ! empty( $name_parts[0] ) ? $name_parts[0] : '';
+    $last_name  = ! empty( $name_parts[1] ) ? $name_parts[1] : '';
+    $company    = isset( $_POST['company_name'] ) ? sanitize_text_field( wp_unslash( $_POST['company_name'] ) ) : '';
+    $source_url = isset( $_POST['source_page_url'] ) ? esc_url_raw( wp_unslash( $_POST['source_page_url'] ) ) : home_url();
+
+    // Flow 3 Webhook
+    $webhook_url = get_option( 'sc_ghl_flow3_webhook', 'https://services.leadconnectorhq.com/hooks/WMj6saOcBwOMZmggMv4l/webhook-trigger/JaplJZpdWAub1oAZHgh6' );
+
+    $payload = array(
+        'first_name'          => $first_name,
+        'last_name'           => $last_name,
+        'name'                => $full_name,
+        'email'               => $email,
+        'company_name'        => $company,
+        'activity_type'       => 'cui_session_request',
+        'last_website_action' => 'CUI Session Request',
+        'lead_magnet_name'    => 'Free CUI Identification Session',
+        'source_page_url'     => $source_url,
+        'tags'                => array( 'source - website', 'website - lead - cui-session' ),
+        'submitted_at'        => current_time( 'mysql' ),
+    );
+
+    wp_remote_post( $webhook_url, array(
+        'method'      => 'POST',
+        'timeout'     => 10,
+        'redirection' => 5,
+        'httpversion' => '1.1',
+        'blocking'    => true,
+        'headers'     => array(
+            'Content-Type' => 'application/json; charset=utf-8',
+        ),
+        'body'        => wp_json_encode( $payload ),
+    ) );
+
+    wp_send_json_success( array( 'message' => 'CUI session logged' ) );
+}
+add_action( 'wp_ajax_sc_cui_session_request', 'sc_handle_cui_session_request' );
+add_action( 'wp_ajax_nopriv_sc_cui_session_request', 'sc_handle_cui_session_request' );
+
+/**
  * Render Newsletter Popup HTML & JavaScript in wp_footer
  */
 function sc_render_pathfinder_popup() {
@@ -18,6 +128,7 @@ function sc_render_pathfinder_popup() {
     if ( is_admin() || is_feed() ) {
         return;
     }
+    $ajax_url = admin_url( 'admin-ajax.php' );
     ?>
     <!-- Bottom-Right Floating Lead Popup (Secure-Centric Newsletter) -->
     <div class="floating-lead-popup" id="floating-lead-popup" aria-hidden="true" role="dialog" aria-labelledby="sc-popup-heading">
@@ -56,6 +167,7 @@ function sc_render_pathfinder_popup() {
     (function () {
         'use strict';
 
+        var ajaxEndpoint = <?php echo wp_json_encode( esc_url( $ajax_url ) ); ?>;
         var popup = document.getElementById('floating-lead-popup');
         var minTrigger = document.getElementById('floating-min-trigger');
         var closeBtn = document.getElementById('sc-popup-close-btn');
@@ -103,30 +215,17 @@ function sc_render_pathfinder_popup() {
         function restorePopup() {
             isDismissed = false;
             sessionStorage.removeItem('sc_pathfinder_dismissed');
-            if (minTrigger) minTrigger.classList.remove('visible');
             popup.classList.add('visible');
             popup.setAttribute('aria-hidden', 'false');
-            if (nameInput) nameInput.focus();
+            if (minTrigger) minTrigger.classList.remove('visible');
         }
 
-        // Scroll listener: Trigger after 30% page scroll
-        function handleScroll() {
-            if (hasTriggered || isDismissed) return;
+        // Trigger on 30% scroll
+        window.addEventListener('scroll', function () {
             if (getScrollPercentage() >= 30) {
                 showPopup();
             }
-        }
-
-        window.addEventListener('scroll', handleScroll, { passive: true });
-
-        // Initial check in case user lands or refreshes mid-page
-        setTimeout(function () {
-            if (getScrollPercentage() >= 30) {
-                showPopup();
-            } else if (isDismissed) {
-                minTrigger.classList.add('visible');
-            }
-        }, 500);
+        }, { passive: true });
 
         // Click handlers
         if (closeBtn) {
@@ -162,15 +261,35 @@ function sc_render_pathfinder_popup() {
                     submitBtn.textContent = 'Subscribing...';
                 }
 
-                // Send lead data to GoHighLevel Flow 1 Newsletter Webhook
+                var nameParts = fullName.split(' ');
+                var firstName = nameParts[0] || '';
+                var lastName = nameParts.slice(1).join(' ') || '';
+
+                // 1. Direct Server-Side Relay via WordPress (Bulletproof, bypasses ad-blockers, no CORS issues)
+                var formData = new FormData();
+                formData.append('action', 'sc_newsletter_subscribe');
+                formData.append('full_name', fullName);
+                formData.append('email', email);
+                formData.append('form_name', 'Secure-Centric Newsletter Popup');
+                formData.append('source_page_url', window.location.href);
+
+                fetch(ajaxEndpoint, {
+                    method: 'POST',
+                    body: formData
+                }).catch(function () {});
+
+                // 2. Parallel Direct webhook dispatch (standard CORS, valid application/json header)
                 var webhookUrl = 'https://services.leadconnectorhq.com/hooks/WMj6saOcBwOMZmggMv4l/webhook-trigger/d25QEncpiHDximq4fREr';
                 var payload = {
+                    first_name: firstName,
+                    last_name: lastName,
                     full_name: fullName,
                     name: fullName,
                     email: email,
                     activity_type: 'newsletter_subscription',
+                    last_website_action: 'Newsletter Subscription',
                     form_name: 'Secure-Centric Newsletter Popup',
-                    lead_magnet_name: 'Secure-Centric Newsletter Popup',
+                    lead_magnet_name: 'Secure-Centric Newsletter',
                     source_page_url: window.location.href,
                     tags: ['source - website', 'website - lead - newsletter'],
                     submitted_at: new Date().toISOString()
@@ -179,7 +298,6 @@ function sc_render_pathfinder_popup() {
                 try {
                     fetch(webhookUrl, {
                         method: 'POST',
-                        mode: 'no-cors',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
                     }).catch(function () {});
@@ -202,8 +320,10 @@ function sc_render_pathfinder_popup() {
         if (footerForm) {
             footerForm.addEventListener('submit', function (e) {
                 e.preventDefault();
+                var footerNameInput = document.getElementById('sc-footer-name');
                 var footerEmailInput = document.getElementById('sc-footer-email');
                 var footerSubmitBtn = document.getElementById('sc-footer-submit-btn');
+                var fullName = footerNameInput ? footerNameInput.value.trim() : '';
                 var email = footerEmailInput ? footerEmailInput.value.trim() : '';
                 if (!email) return;
 
@@ -212,12 +332,35 @@ function sc_render_pathfinder_popup() {
                     footerSubmitBtn.textContent = 'Subscribing...';
                 }
 
+                var nameParts = fullName.split(' ');
+                var firstName = nameParts[0] || '';
+                var lastName = nameParts.slice(1).join(' ') || '';
+
+                // 1. Server-Side Relay (bypasses ad-blockers, ensures 100% delivery)
+                var formData = new FormData();
+                formData.append('action', 'sc_newsletter_subscribe');
+                formData.append('full_name', fullName);
+                formData.append('email', email);
+                formData.append('form_name', 'Footer Newsletter');
+                formData.append('source_page_url', window.location.href);
+
+                fetch(ajaxEndpoint, {
+                    method: 'POST',
+                    body: formData
+                }).catch(function () {});
+
+                // 2. Direct webhook dispatch
                 var webhookUrl = 'https://services.leadconnectorhq.com/hooks/WMj6saOcBwOMZmggMv4l/webhook-trigger/d25QEncpiHDximq4fREr';
                 var payload = {
+                    first_name: firstName,
+                    last_name: lastName,
+                    full_name: fullName,
+                    name: fullName,
                     email: email,
                     activity_type: 'newsletter_subscription',
+                    last_website_action: 'Newsletter Subscription',
                     form_name: 'Footer Newsletter',
-                    lead_magnet_name: 'Footer Newsletter',
+                    lead_magnet_name: 'Secure-Centric Newsletter',
                     source_page_url: window.location.href,
                     tags: ['source - website', 'website - lead - newsletter'],
                     submitted_at: new Date().toISOString()
@@ -226,7 +369,6 @@ function sc_render_pathfinder_popup() {
                 try {
                     fetch(webhookUrl, {
                         method: 'POST',
-                        mode: 'no-cors',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
                     }).catch(function () {});
@@ -265,13 +407,30 @@ function sc_render_pathfinder_popup() {
                     targetBookingUrl += (targetBookingUrl.indexOf('?') === -1 ? '?' : '&') + params.join('&');
                 }
 
-                // Send lead data to GoHighLevel Flow 3 Webhook
+                // 1. Server-Side Relay
+                var formData = new FormData();
+                formData.append('action', 'sc_cui_session_request');
+                formData.append('name', name);
+                formData.append('email', email);
+                formData.append('company_name', company);
+                formData.append('source_page_url', window.location.href);
+
+                fetch(ajaxEndpoint, {
+                    method: 'POST',
+                    body: formData
+                }).catch(function () {});
+
+                // 2. Direct webhook dispatch
                 var cuiWebhook = 'https://services.leadconnectorhq.com/hooks/WMj6saOcBwOMZmggMv4l/webhook-trigger/JaplJZpdWAub1oAZHgh6';
+                var nameParts = name.split(' ');
                 var cuiPayload = {
+                    first_name: nameParts[0] || '',
+                    last_name: nameParts.slice(1).join(' ') || '',
                     name: name,
                     email: email,
                     company_name: company,
                     activity_type: 'cui_session_request',
+                    last_website_action: 'CUI Session Request',
                     lead_magnet_name: 'Free CUI Identification Session',
                     source_page_url: window.location.href,
                     tags: ['source - website', 'website - lead - cui-session'],
@@ -281,7 +440,6 @@ function sc_render_pathfinder_popup() {
                 try {
                     fetch(cuiWebhook, {
                         method: 'POST',
-                        mode: 'no-cors',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(cuiPayload)
                     }).finally(function () {

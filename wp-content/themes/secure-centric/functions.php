@@ -1125,6 +1125,12 @@ require_once get_template_directory() . '/inc/dynamic-menus.php';
 // Custom Post Type & Template: Blog (sc_blog) -> /blog/
 require_once get_template_directory() . '/inc/cpt-blog.php';
 
+// Modular Resources Blocks Helpers
+require_once get_template_directory() . '/inc/resources-helpers.php';
+
+// WP Admin: Deploy Staging to Live
+require_once get_template_directory() . '/inc/admin-deploy.php';
+
 /**
  * Output Favicon and Apple Touch Icons
  */

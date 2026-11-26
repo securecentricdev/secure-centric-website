@@ -221,6 +221,18 @@
     "icpNote": {
       "type": "string",
       "default": "Not sure? Start with your contract tier below \u2193"
+    },
+    "bulletsData": {
+      "type": "string",
+      "default": ""
+    },
+    "footerTrustText": {
+      "type": "string",
+      "default": ""
+    },
+    "showFooterTrust": {
+      "type": "boolean",
+      "default": true
     }
   },
   "supports": {

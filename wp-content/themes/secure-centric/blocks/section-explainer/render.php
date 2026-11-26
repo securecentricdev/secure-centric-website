@@ -73,12 +73,74 @@ if ( ! function_exists( 'sc_render_explainer_paragraphs' ) ) {
             return '';
         }
 
-        // If HTML list tags are already present, trust wp_kses_post with wpautop
-        if ( preg_match( '/<\s*(ul|ol|li)\b[^>]*>/i', $text ) ) {
-            return wp_kses_post( wpautop( $text ) );
+        $text = wp_unslash( (string) $text );
+
+        // Strip hardcoded inline font-family, font-size, and font colors from pasted text (e.g., Word/Office windowtext or black)
+        $text = preg_replace( '/color:\s*(?:windowtext|black|#000000|#000)\s*;?/i', '', $text );
+        $text = preg_replace( '/font-family:[^;"]*;?/i', '', $text );
+
+        $allowed_html = wp_kses_allowed_html( 'post' );
+        $allowed_html['a'] = array(
+            'href'   => true,
+            'title'  => true,
+            'target' => true,
+            'rel'    => true,
+            'class'  => true,
+            'id'     => true,
+        );
+        $allowed_html['p']      = array( 'class' => true );
+        $allowed_html['ul']     = array( 'class' => true );
+        $allowed_html['ol']     = array( 'class' => true );
+        $allowed_html['li']     = array( 'class' => true );
+        $allowed_html['strong'] = array();
+        $allowed_html['b']      = array();
+        $allowed_html['em']     = array();
+        $allowed_html['i']      = array();
+        $allowed_html['span']   = array( 'class' => true );
+        $allowed_html['code']   = array();
+        $allowed_html['br']     = array();
+
+        $format_links_and_bold = function( $str ) {
+            // Convert Markdown links: [Anchor Text](url) or [Anchor Text](url "Title")
+            $str = preg_replace_callback( '/\[([^\]]+)\]\(([^)\s]+)(?:\s+["\']([^"\']*)["\'])?\)/u', function( $m ) {
+                $anchor = $m[1];
+                $url    = esc_url( $m[2] );
+                $title  = ! empty( $m[3] ) ? ' title="' . esc_attr( $m[3] ) . '"' : '';
+                $target = '';
+                if ( preg_match( '/^https?:\/\//i', $m[2] ) && strpos( $m[2], 'secure-centric.com' ) === false ) {
+                    $target = ' target="_blank" rel="noopener noreferrer"';
+                }
+                return '<a href="' . $url . '"' . $title . $target . '>' . $anchor . '</a>';
+            }, $str );
+
+            // Convert Markdown **bold**
+            $str = preg_replace( '/\*\*(.*?)\*\*/', '<strong>$1</strong>', $str );
+
+            // Ensure all external <a> tags have target="_blank" rel="noopener noreferrer"
+            $str = preg_replace_callback( '/<a\b([^>]*)>/i', function( $m ) {
+                $attrs = $m[1];
+                if ( preg_match( '/href=[\'"](https?:\/\/[^\'"]+)[\'"]/i', $attrs, $url_m ) ) {
+                    $url = $url_m[1];
+                    if ( strpos( $url, 'secure-centric.com' ) === false && strpos( $attrs, 'target=' ) === false ) {
+                        $attrs .= ' target="_blank" rel="noopener noreferrer"';
+                    }
+                }
+                return '<a' . $attrs . '>';
+            }, $str );
+
+            return $str;
+        };
+
+        // If the text already has block HTML tags (<p>, <ul>, <ol>, <li>, <div>, <blockquote>) from WYSIWYG
+        if ( preg_match( '/<\s*(p|ul|ol|li|div|blockquote)\b[^>]*>/i', $text ) ) {
+            $formatted = $format_links_and_bold( $text );
+            $formatted = preg_replace( '/<ul>/i', '<ul class="explainer-list">', $formatted );
+            $formatted = preg_replace( '/<ol>/i', '<ol class="explainer-list">', $formatted );
+            return wp_kses( $formatted, $allowed_html );
         }
 
-        $lines = preg_split( '/\r\n|\r|\n/', trim( (string) $text ) );
+        // Otherwise (plain text or markdown bullets), parse line by line
+        $lines = preg_split( '/\r\n|\r|\n/', trim( $text ) );
         $output = '';
         $in_list = false;
         $list_type = 'ul';
@@ -115,8 +177,8 @@ if ( ! function_exists( 'sc_render_explainer_paragraphs' ) ) {
                     $in_list = true;
                     $list_type = 'ul';
                 }
-                $item_content = preg_replace( '/\*\*(.*?)\*\*/', '<strong>$1</strong>', $m[2] );
-                $output .= '  <li style="font-size: 1.0625rem; line-height: 1.7; color: var(--color-body-text); margin-bottom: 10px; padding-left: 6px;">' . wp_kses_post( $item_content ) . "</li>\n";
+                $item_content = wp_kses( $format_links_and_bold( $m[2] ), $allowed_html );
+                $output .= '  <li style="font-size: 1.0625rem; line-height: 1.7; color: var(--color-body-text); margin-bottom: 10px; padding-left: 6px;">' . $item_content . "</li>\n";
             }
             // Check for numbered list: 1. or 1)
             elseif ( preg_match( '/^(\d+[\.)]\s+)(.*)$/', $trimmed, $m ) ) {
@@ -127,12 +189,12 @@ if ( ! function_exists( 'sc_render_explainer_paragraphs' ) ) {
                     $in_list = true;
                     $list_type = 'ol';
                 }
-                $item_content = preg_replace( '/\*\*(.*?)\*\*/', '<strong>$1</strong>', $m[2] );
-                $output .= '  <li style="font-size: 1.0625rem; line-height: 1.7; color: var(--color-body-text); margin-bottom: 10px; padding-left: 6px;">' . wp_kses_post( $item_content ) . "</li>\n";
+                $item_content = wp_kses( $format_links_and_bold( $m[2] ), $allowed_html );
+                $output .= '  <li style="font-size: 1.0625rem; line-height: 1.7; color: var(--color-body-text); margin-bottom: 10px; padding-left: 6px;">' . $item_content . "</li>\n";
             } else {
                 $close_list();
-                $p_content = preg_replace( '/\*\*(.*?)\*\*/', '<strong>$1</strong>', $trimmed );
-                $p_buffer[] = wp_kses_post( $p_content );
+                $p_content = wp_kses( $format_links_and_bold( $trimmed ), $allowed_html );
+                $p_buffer[] = $p_content;
             }
         }
 

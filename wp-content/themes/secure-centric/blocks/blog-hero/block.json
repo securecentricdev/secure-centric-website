@@ -1,0 +1,77 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/blog-hero",
+  "version": "1.0.0",
+  "title": "Blog Hero Header",
+  "category": "custom-blocks",
+  "icon": "cover-image",
+  "description": "Header hero with category overhead, H1 title, summary, Read Article button, author details, and 16:9 cover image.",
+  "keywords": [
+    "blog",
+    "hero",
+    "header",
+    "article",
+    "author"
+  ],
+  "textdomain": "secure-centric",
+  "attributes": {
+    "category": {
+      "type": "string",
+      "default": "Learn from our CMMC experts"
+    },
+    "title": {
+      "type": "string",
+      "default": "Do You Need GCC High for CMMC? Maybe Not for the Whole Company"
+    },
+    "excerpt": {
+      "type": "string",
+      "default": "Short answer: it depends on where CUI actually lives. Here\u2019s how to tell before you buy licenses."
+    },
+    "btnText": {
+      "type": "string",
+      "default": "Read the article"
+    },
+    "btnUrl": {
+      "type": "string",
+      "default": "#takeaways"
+    },
+    "coverUrl": {
+      "type": "string",
+      "default": ""
+    },
+    "coverAlt": {
+      "type": "string",
+      "default": "Blog cover image"
+    },
+    "authorName": {
+      "type": "string",
+      "default": "Jake Celler"
+    },
+    "authorTitle": {
+      "type": "string",
+      "default": "Lead CMMC Registered Practitioner"
+    },
+    "authorHandle": {
+      "type": "string",
+      "default": "@Secure-Centric"
+    },
+    "authorUrl": {
+      "type": "string",
+      "default": "/about/"
+    },
+    "authorPhoto": {
+      "type": "string",
+      "default": ""
+    },
+    "postDate": {
+      "type": "string",
+      "default": "Nov 24, 2026"
+    },
+    "readTime": {
+      "type": "string",
+      "default": "7 min read"
+    }
+  },
+  "render": "file:./render.php"
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/blog-author-bio",
+  "version": "1.0.0",
+  "title": "Blog Author Bio Card",
+  "category": "custom-blocks",
+  "icon": "admin-users",
+  "description": "Author credentials box with round photo/initials, bio summary, and verified links.",
+  "keywords": [
+    "author",
+    "bio",
+    "credentials",
+    "registered practitioner",
+    "cmmc"
+  ],
+  "textdomain": "secure-centric",
+  "attributes": {
+    "eyebrow": {
+      "type": "string",
+      "default": "// ABOUT THE AUTHOR"
+    },
+    "name": {
+      "type": "string",
+      "default": "Jake Celler"
+    },
+    "initials": {
+      "type": "string",
+      "default": "JC"
+    },
+    "photoUrl": {
+      "type": "string",
+      "default": ""
+    },
+    "role": {
+      "type": "string",
+      "default": "Lead CMMC Practitioner \u00b7 Cyber AB Registered Practitioner (RP)"
+    },
+    "bio": {
+      "type": "string",
+      "default": "Over a decade of defense industrial base compliance experience. Jake guides defense contractors through boundary scoping, enclave design, on-site walkthroughs, and assessor-ready System Security Plans (SSP)."
+    },
+    "linkedinUrl": {
+      "type": "string",
+      "default": "https://www.linkedin.com/company/secure-centric/"
+    },
+    "morePostsUrl": {
+      "type": "string",
+      "default": "/blog/"
+    }
+  },
+  "render": "file:./render.php"
+}

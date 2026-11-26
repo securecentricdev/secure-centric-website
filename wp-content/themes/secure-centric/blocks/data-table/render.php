@@ -51,7 +51,7 @@ if ( ! empty( $attributes['rowsData'] ) ) {
 if ( function_exists( 'sc_clean_text' ) ) {
     $title       = sc_clean_text( $title );
     $eyebrow     = sc_clean_text( $eyebrow );
-    $subtitle    = sc_clean_text( $subtitle );
+    $subtitle    = function_exists( 'sc_clean_subtitle' ) ? sc_clean_subtitle( $subtitle ) : sc_clean_text( $subtitle );
     $after_text  = sc_clean_text( $after_text );
     $footer_note = sc_clean_text( $footer_note );
     $cta_text    = sc_clean_text( $cta_text );

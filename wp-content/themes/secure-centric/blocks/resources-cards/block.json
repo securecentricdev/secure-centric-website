@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/resources-cards",
+  "version": "1.0.0",
+  "title": "Resources: Cards Section",
+  "category": "custom-blocks",
+  "icon": "grid-view",
+  "description": "Editable 3-column resource cards section (Checklists, Templates, Guides, etc.). Automatically adds a filter bulb to the Resources Hero above.",
+  "keywords": ["resources", "checklists", "cards", "templates", "section"],
+  "textdomain": "secure-centric",
+  "editorScript": "secure-centric-editor-blocks",
+  "attributes": {
+    "tabLabel": {
+      "type": "string",
+      "default": "Resources"
+    },
+    "sectionId": {
+      "type": "string",
+      "default": ""
+    },
+    "title": {
+      "type": "string",
+      "default": ""
+    },
+    "subtitle": {
+      "type": "string",
+      "default": ""
+    },
+    "moreLinkText": {
+      "type": "string",
+      "default": ""
+    },
+    "moreLinkUrl": {
+      "type": "string",
+      "default": ""
+    },
+    "itemsData": {
+      "type": "string",
+      "default": "[{\"type\":\"\",\"title\":\"New Resource\",\"desc\":\"\",\"tags\":\"\",\"link\":\"\",\"ctaText\":\"\",\"icon\":\"checklist\"}]"
+    }
+  },
+  "supports": {
+    "html": false,
+    "align": ["full", "wide"]
+  },
+  "render": "file:./render.php",
+  "example": {}
+}

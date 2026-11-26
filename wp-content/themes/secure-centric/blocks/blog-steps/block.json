@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/blog-steps",
+  "version": "1.0.0",
+  "title": "Blog Numbered Steps (Do This Next)",
+  "category": "custom-blocks",
+  "icon": "editor-ol",
+  "description": "Numbered actionable next steps with navy and cyan badge indicators.",
+  "keywords": [
+    "steps",
+    "checklist",
+    "do this next",
+    "numbered",
+    "actions"
+  ],
+  "textdomain": "secure-centric",
+  "attributes": {
+    "step1": {
+      "type": "string",
+      "default": "List every path CUI takes into your company."
+    },
+    "step2": {
+      "type": "string",
+      "default": "Count the people who need to work with it."
+    },
+    "step3": {
+      "type": "string",
+      "default": "Price an enclave and a full move side by side before you buy."
+    },
+    "step4": {
+      "type": "string",
+      "default": ""
+    },
+    "step5": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "render": "file:./render.php"
+}

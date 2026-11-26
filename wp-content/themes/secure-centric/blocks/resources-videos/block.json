@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/resources-videos",
+  "version": "1.0.0",
+  "title": "Resources: Videos Section",
+  "category": "custom-blocks",
+  "icon": "video-alt3",
+  "description": "Editable YouTube video gallery section. Automatically adds a filter bulb to the Resources Hero above.",
+  "keywords": ["resources", "videos", "youtube", "gallery", "cmmc"],
+  "textdomain": "secure-centric",
+  "editorScript": "secure-centric-editor-blocks",
+  "attributes": {
+    "tabLabel": {
+      "type": "string",
+      "default": "Videos"
+    },
+    "sectionId": {
+      "type": "string",
+      "default": "videos"
+    },
+    "title": {
+      "type": "string",
+      "default": "Videos"
+    },
+    "subtitle": {
+      "type": "string",
+      "default": ""
+    },
+    "channelText": {
+      "type": "string",
+      "default": ""
+    },
+    "channelUrl": {
+      "type": "string",
+      "default": ""
+    },
+    "videosData": {
+      "type": "string",
+      "default": "[{\"id\":\"\",\"title\":\"New Video\",\"duration\":\"\",\"series\":\"\",\"url\":\"\"}]"
+    }
+  },
+  "supports": {
+    "html": false,
+    "align": ["full", "wide"]
+  },
+  "render": "file:./render.php",
+  "example": {}
+}

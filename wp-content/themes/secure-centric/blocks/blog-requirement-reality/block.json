@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/blog-requirement-reality",
+  "version": "1.0.0",
+  "title": "Blog Requirement \u2192 Reality",
+  "category": "custom-blocks",
+  "icon": "shield",
+  "description": "Comparison module highlighting regulatory requirements vs. on-site assessor checks.",
+  "keywords": [
+    "requirement",
+    "reality",
+    "nist",
+    "cmmc",
+    "check"
+  ],
+  "textdomain": "secure-centric",
+  "attributes": {
+    "eyebrow": {
+      "type": "string",
+      "default": "// REQUIREMENT \u2192 REALITY"
+    },
+    "citation": {
+      "type": "string",
+      "default": "NIST SP 800-171 Rev. 2 \u00b7 3.13.11"
+    },
+    "plainEnglishTitle": {
+      "type": "string",
+      "default": "In plain English"
+    },
+    "plainEnglishText": {
+      "type": "string",
+      "default": "When encryption protects CUI, it must use FIPS-validated cryptography."
+    },
+    "onSiteTitle": {
+      "type": "string",
+      "default": "What we check on site"
+    },
+    "onSiteText": {
+      "type": "string",
+      "default": "That the module in use is validated, not just that encryption is turned on."
+    }
+  },
+  "render": "file:./render.php"
+}

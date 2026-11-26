@@ -34,9 +34,10 @@ if ( empty( $ticks ) ) {
         'Executive ownership tracker with target closeout dates for internal teams',
     );
 }
+$anchor = ! empty( $attributes['anchor'] ) ? preg_replace( '/[^a-zA-Z0-9_-]/', '', $attributes['anchor'] ) : '';
 ?>
 
-<section class="py-section-sm wp-block-inspect wp-pattern-inspect" 
+<section <?php if ( ! empty( $anchor ) ) echo 'id="' . esc_attr( $anchor ) . '" '; ?>class="py-section-sm wp-block-inspect wp-pattern-inspect" 
          data-wp-block="wp:group {className:'lead-magnet-block'}" 
          data-wp-pattern="secure-centric/lead-magnet-inline">
   <div class="site-container">

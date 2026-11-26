@@ -6007,6 +6007,7 @@
             { name: 'description', label: 'Lede / Subtitle', type: 'textarea', default: 'Free checklists and videos to help defense contractors prepare for CMMC and NIST SP 800-171.' },
             { name: 'tabAllLabel', label: 'Tab "All" Label', default: 'All' },
             { name: 'tabChecklistsLabel', label: 'Tab "Checklists" Label', default: 'Checklists' },
+            { name: 'tabArticlesLabel', label: 'Tab "Articles" Label', default: 'Articles' },
             { name: 'tabVideosLabel', label: 'Tab "Videos" Label', default: 'Videos' }
           ]
         },
@@ -6020,6 +6021,16 @@
           ]
         },
         {
+          title: 'Articles / Blog Section',
+          initialOpen: false,
+          fields: [
+            { name: 'articlesTitle', label: 'Articles Section Heading', default: 'Articles & Insights' },
+            { name: 'articlesSubtitle', label: 'Articles Section Subtitle', type: 'textarea', default: 'Practical CMMC and NIST SP 800-171 guidance from our Registered Practitioners.' },
+            { name: 'articlesArchiveText', label: 'All Articles Link Text', default: 'All articles →' },
+            { name: 'articlesArchiveUrl', label: 'All Articles Link URL', default: '/blog/' }
+          ]
+        },
+        {
           title: 'YouTube Videos Grid',
           initialOpen: true,
           fields: [
@@ -6027,6 +6038,114 @@
             { name: 'videosSubtitle', label: 'Videos Section Subtitle', type: 'textarea', default: 'Episodes from CMMC Uncovered and CMMC With Clarity on our YouTube channel.' },
             { name: 'videosChannelText', label: 'YouTube Channel Link Text', default: 'All videos on YouTube →' },
             { name: 'videosChannelUrl', label: 'YouTube Channel URL', default: 'https://www.youtube.com/@Secure-CentricCMMC/videos' },
+            { name: 'videosData', label: 'Videos List', type: 'repeater' }
+          ]
+        }
+      ]
+    });
+
+    // =========================================================================
+    // MODULAR RESOURCES PAGE BLOCKS
+    // =========================================================================
+    createBlockRegistration('secure-centric/resources-hero', {
+      title: 'Resources: Hero & Filter Bar',
+      icon: 'filter',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'Hero Content & Filter Bar',
+          initialOpen: true,
+          fields: [
+            { name: 'breadcrumbHome', label: 'Breadcrumb Home Label', default: 'HOME' },
+            { name: 'breadcrumbCurrent', label: 'Breadcrumb Current Label', default: 'RESOURCES' },
+            { name: 'eyebrow', label: 'Tag / Eyebrow', default: '' },
+            { name: 'title', label: 'Page Title', default: 'CMMC Resources' },
+            { name: 'description', label: 'Lede / Subtitle', type: 'textarea', default: '' },
+            { name: 'tabAllLabel', label: 'Filter "All" Bulb Label', default: 'All' }
+          ]
+        }
+      ]
+    });
+
+    createBlockRegistration('secure-centric/resources-cards', {
+      title: 'Resources: Cards Section',
+      icon: 'grid-view',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'Section Header & Filter Bulb',
+          initialOpen: true,
+          fields: [
+            { name: 'tabLabel', label: 'Filter Bulb Label (Hero Pill)', default: 'Resources' },
+            { name: 'sectionId', label: 'Section Anchor / Slug (Optional)', default: '' },
+            { name: 'title', label: 'Section Heading', default: '' },
+            { name: 'subtitle', label: 'Section Subtitle', type: 'textarea', default: '' },
+            { name: 'moreLinkText', label: 'Right Link Text (Optional)', default: '' },
+            { name: 'moreLinkUrl', label: 'Right Link URL (Optional)', default: '' }
+          ]
+        },
+        {
+          title: 'Resource Cards',
+          initialOpen: true,
+          fields: [
+            { name: 'itemsData', label: 'Cards List', type: 'repeater' }
+          ]
+        }
+      ]
+    });
+
+    createBlockRegistration('secure-centric/resources-articles', {
+      title: 'Resources: Articles / Blog Section',
+      icon: 'admin-post',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'Section Header & Filter Bulb',
+          initialOpen: true,
+          fields: [
+            { name: 'tabLabel', label: 'Filter Bulb Label (Hero Pill)', default: 'Articles' },
+            { name: 'sectionId', label: 'Section Anchor / Slug', default: 'articles' },
+            { name: 'title', label: 'Section Heading', default: 'Articles & Insights' },
+            { name: 'subtitle', label: 'Section Subtitle', type: 'textarea', default: '' },
+            { name: 'archiveText', label: 'All Articles Link Text', default: '' },
+            { name: 'archiveUrl', label: 'All Articles Link URL', default: '' }
+          ]
+        },
+        {
+          title: 'Display Options',
+          initialOpen: true,
+          fields: [
+            { name: 'postsCount', label: 'Max Articles to Show', default: 3 },
+            { name: 'ctaText', label: 'Card CTA Text', default: 'Read article →' },
+            { name: 'showCategory', label: 'Show Category Label', type: 'checkbox', default: true },
+            { name: 'showExcerpt', label: 'Show Excerpt', type: 'checkbox', default: true },
+            { name: 'showMeta', label: 'Show Date & Read Time', type: 'checkbox', default: true }
+          ]
+        }
+      ]
+    });
+
+    createBlockRegistration('secure-centric/resources-videos', {
+      title: 'Resources: Videos Section',
+      icon: 'video-alt3',
+      category: 'custom-blocks',
+      panels: [
+        {
+          title: 'Section Header & Filter Bulb',
+          initialOpen: true,
+          fields: [
+            { name: 'tabLabel', label: 'Filter Bulb Label (Hero Pill)', default: 'Videos' },
+            { name: 'sectionId', label: 'Section Anchor / Slug', default: 'videos' },
+            { name: 'title', label: 'Section Heading', default: 'Videos' },
+            { name: 'subtitle', label: 'Section Subtitle', type: 'textarea', default: '' },
+            { name: 'channelText', label: 'Channel Link Text', default: '' },
+            { name: 'channelUrl', label: 'Channel URL', default: '' }
+          ]
+        },
+        {
+          title: 'YouTube Videos',
+          initialOpen: true,
+          fields: [
             { name: 'videosData', label: 'Videos List', type: 'repeater' }
           ]
         }

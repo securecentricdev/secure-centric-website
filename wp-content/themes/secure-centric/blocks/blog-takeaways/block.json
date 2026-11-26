@@ -1,0 +1,48 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "secure-centric/blog-takeaways",
+  "version": "1.0.0",
+  "title": "Blog Key Takeaways Card",
+  "category": "custom-blocks",
+  "icon": "yes-alt",
+  "description": "Dark navy container with cyan checkmark takeaways list.",
+  "keywords": [
+    "takeaways",
+    "blog",
+    "summary",
+    "key points"
+  ],
+  "textdomain": "secure-centric",
+  "attributes": {
+    "anchorId": {
+      "type": "string",
+      "default": "takeaways"
+    },
+    "eyebrow": {
+      "type": "string",
+      "default": "// KEY TAKEAWAYS"
+    },
+    "item1": {
+      "type": "string",
+      "default": "Scope first: find where CUI is stored, processed and sent before choosing a cloud."
+    },
+    "item2": {
+      "type": "string",
+      "default": "An enclave can keep CUI in a smaller, separate environment instead of moving every user."
+    },
+    "item3": {
+      "type": "string",
+      "default": "Any cloud that stores CUI must meet DFARS 252.204-7012\u2019s cloud requirements."
+    },
+    "item4": {
+      "type": "string",
+      "default": "Verify the boundary in practice: email, file shares and remote access are where scope leaks."
+    },
+    "item5": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "render": "file:./render.php"
+}
