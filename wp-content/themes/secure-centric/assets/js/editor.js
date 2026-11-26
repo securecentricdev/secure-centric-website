@@ -2898,10 +2898,38 @@
                 }),
                 el(TextControl, {
                   label: 'Button / CTA Text (Optional)',
-                  placeholder: 'e.g. See your readiness report now',
+                  placeholder: 'e.g. Download Checklist',
                   value: c.cta || c.ctaText || '',
                   onChange: function (v) { updateCardItem(idx, { cta: v, ctaText: v }); }
-                })
+                }),
+                el(TextControl, {
+                  label: 'Background Image URL (Optional — uses gradient if empty)',
+                  placeholder: 'https://...',
+                  value: c.bgImage || c.imageUrl || '',
+                  onChange: function (v) { updateCardItem(idx, { bgImage: v, imageUrl: v }); }
+                }),
+                (wp.blockEditor && wp.blockEditor.MediaUpload) || (wp.editor && wp.editor.MediaUpload)
+                  ? el((wp.blockEditor && wp.blockEditor.MediaUpload) || (wp.editor && wp.editor.MediaUpload), {
+                      onSelect: function (media) {
+                        if (media && media.url) {
+                          updateCardItem(idx, { bgImage: media.url, imageUrl: media.url });
+                        }
+                      },
+                      allowedTypes: ['image'],
+                      render: function (obj) {
+                        return el('div', { style: { display: 'flex', gap: '8px', marginTop: '-6px', marginBottom: '6px' } },
+                          el(Button, { isSecondary: true, isSmall: true, onClick: obj.open },
+                            (c.bgImage || c.imageUrl) ? 'Change Background Image' : 'Select Background Image'
+                          ),
+                          (c.bgImage || c.imageUrl) ? el(Button, {
+                            isDestructive: true,
+                            isSmall: true,
+                            onClick: function () { updateCardItem(idx, { bgImage: '', imageUrl: '' }); }
+                          }, 'Clear Image') : null
+                        );
+                      }
+                    })
+                  : null
               );
             }),
             el(Button, {
