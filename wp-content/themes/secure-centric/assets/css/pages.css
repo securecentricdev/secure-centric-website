@@ -3298,12 +3298,12 @@ body.mobile-preview-mode .roadmap-timeline-nav {
 }
 
 .sc-s1-card-top {
-  flex: 1 1 auto;
-  min-height: 120px;
+  flex: 0 0 132px;
+  height: 132px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px 8px;
+  padding: 12px 8px;
 }
 
 .sc-s1-card-icon {
@@ -3328,6 +3328,7 @@ body.mobile-preview-mode .roadmap-timeline-nav {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  flex: 1 1 auto;
   min-height: 175px;
   position: relative;
 }
