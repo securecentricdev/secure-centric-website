@@ -3893,4 +3893,29 @@
     });
   }
 
+  // Auto-trigger PDF download when Forminator renders .sc-download-complete-box (avoids inline <script> being stripped to plain text)
+  (function initLeadMagnetAutoDownload() {
+    if (typeof MutationObserver === 'undefined' || !document.body) return;
+    const triggered = new WeakSet();
+    const obs = new MutationObserver(function () {
+      const boxes = document.querySelectorAll('.sc-download-complete-box');
+      boxes.forEach(function (box) {
+        if (triggered.has(box)) return;
+        const dlLink = box.querySelector('a[download]');
+        if (!dlLink || !dlLink.href) return;
+        triggered.add(box);
+        setTimeout(function () {
+          const a = document.createElement('a');
+          a.href = dlLink.href;
+          a.download = dlLink.getAttribute('download') || '';
+          a.target = '_blank';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        }, 400);
+      });
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  })();
+
 })();

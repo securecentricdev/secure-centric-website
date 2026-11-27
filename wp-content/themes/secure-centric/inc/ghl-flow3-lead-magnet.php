@@ -245,19 +245,6 @@ function sc_custom_lead_magnet_thankyou_message( $thankyou_message, $custom_form
         🔒 Direct official download · Stored securely
       </div>
     </div>
-    <script>
-      (function(){
-        setTimeout(function(){
-          var link = document.createElement("a");
-          link.href = "' . $download_url . '";
-          link.download = "' . $file_name . '";
-          link.target = "_blank";
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-        }, 400);
-      })();
-    </script>
     ';
 
     return $custom_box;
