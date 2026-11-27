@@ -235,10 +235,10 @@ body.mobile-preview-mode .site-header-sticky-wrapper {
   position: relative;
   top: 0;
   z-index: 1000;
-  background-color: rgba(6, 11, 36, 0.98);
+  background-color: #FFFFFF;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: none;
+  border-bottom: 1px solid #E2E8F0;
   margin: 0;
   padding: 0;
   transition: all 0.25s ease;
@@ -261,6 +261,10 @@ body.mobile-preview-mode .site-header-sticky-wrapper {
   font-size: 1.3rem;
   letter-spacing: -0.01em;
   flex-shrink: 0;
+}
+
+.site-header .site-logo {
+  color: #060B24;
 }
 
 .site-logo .site-logo-img {
@@ -304,7 +308,7 @@ body.mobile-preview-mode .site-header-sticky-wrapper {
 }
 
 .nav-link {
-  color: var(--color-text-on-dark);
+  color: #060B24;
   font-weight: 600;
   font-size: 0.9375rem;
   padding: 8px 4px;
@@ -316,7 +320,7 @@ body.mobile-preview-mode .site-header-sticky-wrapper {
 
 .nav-link:hover,
 .nav-link.active {
-  color: var(--color-white);
+  color: #2F5BFF;
 }
 
 .nav-link.active::after {
@@ -380,8 +384,8 @@ body.mobile-preview-mode .site-header-sticky-wrapper {
 .nav-mobile-toggle {
   display: none;
   background: transparent;
-  border: 1px solid var(--color-dark-outline);
-  color: var(--color-white);
+  border: 1px solid #CBD5E1;
+  color: #060B24;
   padding: 8px 12px;
   border-radius: var(--radius-xs);
   font-size: 1.25rem;
