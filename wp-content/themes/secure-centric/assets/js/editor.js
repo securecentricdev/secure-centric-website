@@ -184,9 +184,36 @@
       );
     }
 
+    function renderBlockIdPanel(attributes, setAttributes) {
+      if (!attributes || !setAttributes) return null;
+
+      const rawId = attributes.blockId || '';
+      const cleanPreview = rawId.replace(/^#+/, '').trim().replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+
+      return el(
+        PanelBody,
+        {
+          key: 'panel-block-anchor-id',
+          title: 'Section ID / Anchor Link' + (cleanPreview ? ' • #' + cleanPreview : ''),
+          initialOpen: false
+        },
+        el(TextControl, {
+          label: 'Section ID (HTML Anchor)',
+          value: rawId,
+          placeholder: 'e.g. pricing, cmmc-steps, contact-form',
+          help: cleanPreview
+            ? 'Link directly to this section using: #' + cleanPreview
+            : 'Enter a unique ID (no spaces). Clicking a URL ending in #' + (cleanPreview || 'your-id') + ' will scroll straight here.',
+          onChange: function (val) {
+            setAttributes({ blockId: val });
+          }
+        })
+      );
+    }
+
     /**
      * Intercept registerBlockType for all custom blocks to guarantee
-     * Block Spacing InspectorControls panel is attached to all custom blocks
+     * Block Spacing & Section ID InspectorControls panels are attached to all custom blocks
      */
     function registerBlockType(name, settings) {
       if (name && name.startsWith('secure-centric/')) {
@@ -200,7 +227,8 @@
               el(
                 InspectorControls,
                 {},
-                renderBlockSpacingPanel(props.attributes, props.setAttributes)
+                renderBlockSpacingPanel(props.attributes, props.setAttributes),
+                renderBlockIdPanel(props.attributes, props.setAttributes)
               )
             );
           };
@@ -210,7 +238,7 @@
     }
 
     /**
-     * Higher-order component to inject Block Spacing panel into InspectorControls for non-custom blocks
+     * Higher-order component to inject Block Spacing & Section ID panels into InspectorControls for non-custom blocks
      */
     if (wp.compose && wp.compose.createHigherOrderComponent && wp.hooks && wp.hooks.addFilter) {
       const withBlockSpacing = wp.compose.createHigherOrderComponent(function (BlockEdit) {
@@ -226,7 +254,8 @@
             props.isSelected ? el(
               InspectorControls,
               {},
-              renderBlockSpacingPanel(props.attributes, props.setAttributes)
+              renderBlockSpacingPanel(props.attributes, props.setAttributes),
+              renderBlockIdPanel(props.attributes, props.setAttributes)
             ) : null
           );
         };

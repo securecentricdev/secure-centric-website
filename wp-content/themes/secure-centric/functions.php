@@ -256,6 +256,10 @@ function sc_add_spacing_block_attributes( $metadata ) {
         'type'    => 'string',
         'default' => 'padding',
     );
+    $metadata['attributes']['blockId'] = array(
+        'type'    => 'string',
+        'default' => '',
+    );
     return $metadata;
 }
 add_filter( 'block_type_metadata', 'sc_add_spacing_block_attributes', 10, 1 );
@@ -270,6 +274,7 @@ function sc_add_spacing_block_type_args( $args, $name ) {
         $args['attributes']['spacingTopCustom']    = array( 'type' => 'string', 'default' => '' );
         $args['attributes']['spacingBottomCustom'] = array( 'type' => 'string', 'default' => '' );
         $args['attributes']['spacingType']         = array( 'type' => 'string', 'default' => 'padding' );
+        $args['attributes']['blockId']             = array( 'type' => 'string', 'default' => '' );
     }
     return $args;
 }
@@ -331,13 +336,69 @@ function sc_apply_block_spacing( $block_content, $block ) {
         }
     }
 
-    if ( empty( $styles ) ) {
-        return $block_content;
+    if ( ! empty( $styles ) ) {
+        $block_content = sc_apply_block_spacing_html( $block_content, $styles );
     }
 
-    return sc_apply_block_spacing_html( $block_content, $styles );
+    // Inject custom Section / Block ID for anchor scrolling (#id)
+    $raw_block_id = isset( $attrs['blockId'] ) ? trim( (string) $attrs['blockId'] ) : '';
+    $raw_block_id = ltrim( $raw_block_id, '#' );
+    $clean_id     = preg_replace( '/[^a-zA-Z0-9_-]+/', '-', $raw_block_id );
+    $clean_id     = trim( (string) $clean_id, '-' );
+
+    if ( '' !== $clean_id ) {
+        $block_content = sc_apply_block_id_html( $block_content, $clean_id );
+    }
+
+    return $block_content;
 }
 add_filter( 'render_block', 'sc_apply_block_spacing', 10, 2 );
+
+/**
+ * Injects an HTML id (and scroll-margin-top) onto the first opening tag if it has no id,
+ * or prepends a zero-height anchor span if the root tag already relies on its own id.
+ */
+function sc_apply_block_id_html( $html, $clean_id ) {
+    if ( '' === $clean_id || '' === trim( $html ) ) {
+        return $html;
+    }
+
+    $matched = false;
+    $has_id  = false;
+
+    $updated = preg_replace_callback(
+        '/^((\s*(?:<!--.*?-->\s*)*)<[a-zA-Z0-9\-]+)([^>]*)>/s',
+        function( $m ) use ( $clean_id, &$matched, &$has_id ) {
+            $matched  = true;
+            $tag_open = $m[1];
+            $attrs    = $m[3];
+
+            if ( preg_match( '/\bid\s*=\s*(["\']).*?\1/s', $attrs ) ) {
+                $has_id = true;
+                return $m[0];
+            }
+
+            $attrs .= ' id="' . esc_attr( $clean_id ) . '"';
+            if ( preg_match( '/style\s*=\s*(["\'])(.*?)\1/s', $attrs, $sm ) ) {
+                $existing  = rtrim( trim( $sm[2] ), ';' );
+                $new_style = 'style=' . $sm[1] . ( $existing ? $existing . '; ' : '' ) . 'scroll-margin-top: 110px;' . $sm[1];
+                $attrs     = str_replace( $sm[0], $new_style, $attrs );
+            } else {
+                $attrs .= ' style="scroll-margin-top: 110px;"';
+            }
+
+            return $tag_open . $attrs . '>';
+        },
+        $html,
+        1
+    );
+
+    if ( $matched && ! $has_id ) {
+        return $updated;
+    }
+
+    return '<span id="' . esc_attr( $clean_id ) . '" class="sc-block-anchor" style="display:block;height:0;overflow:hidden;scroll-margin-top:110px;" aria-hidden="true"></span>' . $html;
+}
 
 /**
  * Injects CSS styles into the first opening HTML tag of a block string
