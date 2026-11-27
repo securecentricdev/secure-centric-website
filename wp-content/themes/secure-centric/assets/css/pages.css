@@ -106,37 +106,51 @@
 }
 
 .hero-topic-cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-  margin-top: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
 }
 
 .hero-topic-card {
-  background: rgba(11, 20, 55, 0.85);
-  border: 1px solid var(--color-dark-line);
-  border-radius: var(--radius-sm);
-  padding: 14px 16px;
-  transition: border-color 0.2s ease, transform 0.2s ease;
+  background: rgba(11, 20, 55, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+  padding: 11px 22px;
+  transition: border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
   text-decoration: none;
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-topic-card:first-child,
+.hero-topic-card:hover {
+  border-color: var(--color-cyber-cyan);
+  background: rgba(11, 20, 55, 0.92);
 }
 
 .hero-topic-card:hover {
-  border-color: var(--color-cyber-cyan);
   transform: translateY(-2px);
 }
 
 .hero-topic-card b {
-  display: block;
+  display: inline-block;
   color: var(--color-white);
   font-size: 0.9375rem;
-  margin-bottom: 4px;
+  font-weight: 700;
+  margin: 0;
+  white-space: nowrap;
 }
 
-.hero-topic-card span {
-  font-size: 0.75rem;
-  color: var(--color-slate);
+.hero-topic-card .hero-topic-arrow {
+  color: var(--color-cyber-cyan);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* Hero Readiness Check Card (Lead Magnet on right) */
@@ -1231,15 +1245,9 @@
   .pillar-sidebar-toc {
     display: none;
   }
-  .hero-topic-cards {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 @media (max-width: 640px) {
-  .hero-topic-cards {
-    grid-template-columns: 1fr;
-  }
   .roadmap-timeline-rail {
     min-width: 680px;
   }

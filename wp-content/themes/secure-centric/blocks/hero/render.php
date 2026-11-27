@@ -847,18 +847,24 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
             <span class="hero-subtext" style="font-size: 0.8125rem; color: var(--color-slate); font-family: var(--font-mono);"><?php echo esc_html( $sub_text ); ?></span>
           </div>
           <div class="hero-topic-cards">
-            <a href="<?php echo esc_url( $topic1_url ); ?>" class="hero-topic-card">
-              <b><?php echo esc_html( $topic1_title ); ?> &rarr;</b>
-              <span><?php echo esc_html( $topic1_desc ); ?></span>
-            </a>
-            <a href="<?php echo esc_url( $topic2_url ); ?>" class="hero-topic-card">
-              <b><?php echo esc_html( $topic2_title ); ?> &rarr;</b>
-              <span><?php echo esc_html( $topic2_desc ); ?></span>
-            </a>
-            <a href="<?php echo esc_url( $topic3_url ); ?>" class="hero-topic-card">
-              <b><?php echo esc_html( $topic3_title ); ?> &rarr;</b>
-              <span><?php echo esc_html( $topic3_desc ); ?></span>
-            </a>
+            <?php if ( ! empty( $topic1_title ) ) : ?>
+              <a href="<?php echo esc_url( $topic1_url ); ?>" class="hero-topic-card">
+                <b><?php echo esc_html( $topic1_title ); ?></b>
+                <span class="hero-topic-arrow" aria-hidden="true">&#8599;</span>
+              </a>
+            <?php endif; ?>
+            <?php if ( ! empty( $topic2_title ) ) : ?>
+              <a href="<?php echo esc_url( $topic2_url ); ?>" class="hero-topic-card">
+                <b><?php echo esc_html( $topic2_title ); ?></b>
+                <span class="hero-topic-arrow" aria-hidden="true">&#8599;</span>
+              </a>
+            <?php endif; ?>
+            <?php if ( ! empty( $topic3_title ) ) : ?>
+              <a href="<?php echo esc_url( $topic3_url ); ?>" class="hero-topic-card">
+                <b><?php echo esc_html( $topic3_title ); ?></b>
+                <span class="hero-topic-arrow" aria-hidden="true">&#8599;</span>
+              </a>
+            <?php endif; ?>
           </div>
         </div>
         <div class="hero-readiness-card cui-magnet-card">
