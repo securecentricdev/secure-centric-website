@@ -313,10 +313,6 @@ function sc_apply_block_spacing( $block_content, $block ) {
         $spacing_bottom = '0px';
     }
 
-    if ( '' === $spacing_top && '' === $spacing_bottom ) {
-        return $block_content;
-    }
-
     $styles = array();
     if ( '' !== $spacing_top ) {
         if ( 'margin' === $spacing_type || 'both' === $spacing_type ) {
