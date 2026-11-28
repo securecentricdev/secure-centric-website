@@ -817,7 +817,7 @@ if ( ! function_exists( 'sc_render_hero_bg_media' ) ) {
             <?php endif; ?>
 
             <?php if ( 'embed' === $cui_form_id && '' !== $cui_embed_code ) : ?>
-              <div class="sc-hero-embed-wrap" style="width: 100%; min-height: 710px;">
+              <div class="sc-hero-embed-wrap" style="width: 100%; min-height: 540px;">
                 <?php
                 if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
                     echo '<div style="padding:24px;border:1px dashed #94A3B8;border-radius:8px;background:#F8FAFC;text-align:center;color:#475569;font-size:13px;">Custom Embed Form Active (renders live on frontend)</div>';
