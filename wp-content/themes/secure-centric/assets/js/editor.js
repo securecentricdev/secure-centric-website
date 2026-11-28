@@ -1738,12 +1738,23 @@
                   onChange: function (val) { setAttributes({ primaryBtnUrl: val }); }
                 }),
                 el(SelectControl, {
-                  label: 'Select Forminator Form (Optional override)',
+                  label: 'Form Type / Source',
                   value: attributes.formId !== undefined && attributes.formId !== '' ? String(attributes.formId) : '',
-                  options: [ { label: '-- Use Built-in 3-Field Booking Form --', value: '' } ].concat(getForminatorOptions().filter(function(o){ return o.value !== ''; })),
-                  help: 'By default, the built-in 3-field booking form (Name, Email, Company) is displayed and directs to your booking link.',
+                  options: [
+                    { label: '-- Use Built-in 3-Field Booking Form --', value: '' },
+                    { label: 'Custom Embed Code (HTML / Iframe)', value: 'embed' }
+                  ].concat(getForminatorOptions().filter(function(o){ return o.value !== ''; })),
+                  help: 'Choose the built-in 3-field form, a Forminator form, or "Custom Embed Code" to paste an iframe/script embed.',
                   onChange: function (val) { setAttributes({ formId: val }); }
-                })
+                }),
+                attributes.formId === 'embed' ? el(TextareaControl, {
+                  label: 'Embed Code (HTML / Iframe / Script)',
+                  value: attributes.formEmbedCode !== undefined ? attributes.formEmbedCode : '',
+                  rows: 8,
+                  placeholder: '<iframe src="https://api.leadconnectorhq.com/widget/form/..." ...></iframe>\n<script src="https://link.msgsndr.com/js/form_embed.js"></script>',
+                  help: 'Paste your full HTML/iframe/script embed code here.',
+                  onChange: function (val) { setAttributes({ formEmbedCode: val }); }
+                }) : null
               ) : el(SelectControl, {
                 label: 'Select Forminator Download Form',
                 value: attributes.formId !== undefined && attributes.formId !== '' ? String(attributes.formId) : '102',

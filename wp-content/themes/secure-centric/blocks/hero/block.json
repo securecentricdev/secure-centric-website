@@ -186,6 +186,10 @@
       "type": "string",
       "default": ""
     },
+    "formEmbedCode": {
+      "type": "string",
+      "default": ""
+    },
     "cardTitle": {
       "type": "string",
       "default": "Get in touch"
