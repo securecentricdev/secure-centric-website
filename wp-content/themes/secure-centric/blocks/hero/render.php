@@ -184,14 +184,38 @@ $video_url       = ! empty( $attributes['bgVideoUrl'] ) ? $attributes['bgVideoUr
 $poster_url      = ! empty( $attributes['bgPosterUrl'] ) ? $attributes['bgPosterUrl'] : $default_poster;
 $image_url       = ! empty( $attributes['bgImageUrl'] ) ? $attributes['bgImageUrl'] : '';
 $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attributes['bgOverlayOpacity'] / 100 ) : 0.70;
+
+$has_custom_bg_media = (
+    'default-video' === $bg_media_type ||
+    ( 'video' === $bg_media_type && ! empty( $attributes['bgVideoUrl'] ) ) ||
+    ( 'image' === $bg_media_type && ! empty( $attributes['bgImageUrl'] ) )
+);
+
+if ( ! function_exists( 'sc_render_hero_bg_media' ) ) {
+    function sc_render_hero_bg_media( $bg_media_type, $video_url, $poster_url, $image_url, $overlay_opacity ) {
+        ?>
+        <div class="hero-video-bg-container" aria-hidden="true">
+          <?php if ( 'image' === $bg_media_type && ! empty( $image_url ) ) : ?>
+            <img class="hero-video-bg hero-image-bg" src="<?php echo esc_url( $image_url ); ?>" alt="" style="object-fit: cover; width: 100%; height: 100%; position: absolute; top: 0; left: 0;" />
+          <?php else : ?>
+            <video class="hero-video-bg" autoplay muted loop playsinline webkit-playsinline preload="auto" poster="<?php echo esc_url( $poster_url ); ?>" src="<?php echo esc_url( $video_url ); ?>">
+              <source src="<?php echo esc_url( $video_url ); ?>" type="video/mp4">
+            </video>
+          <?php endif; ?>
+          <div class="hero-video-overlay" style="background: rgba(6, 11, 36, <?php echo esc_attr( $overlay_opacity ); ?>);"></div>
+        </div>
+        <?php
+    }
+}
 ?>
 
 <?php if ( 'guide' === $layout ) : ?>
   <!-- Guide Layout (Knowledge Pillars: Pages 12, 13, 14, 15, 19, 20) -->
-  <section class="section-midnight py-section wp-block-inspect wp-pattern-inspect" 
+  <section class="section-midnight py-section wp-block-inspect wp-pattern-inspect<?php echo $has_custom_bg_media ? ' has-hero-bg-media' : ''; ?>" 
            data-wp-block="wp:group {align:'full', backgroundColor:'midnight'}" 
            data-wp-pattern="secure-centric/hero-pillar-guide"
            style="border-bottom: 1px solid var(--color-dark-line);">
+    <?php if ( $has_custom_bg_media ) { sc_render_hero_bg_media( $bg_media_type, $video_url, $poster_url, $image_url, $overlay_opacity ); } ?>
     <div class="site-container">
       <div style="font-size: 0.75rem; color: var(--color-slate); font-family: var(--font-mono); margin-bottom: 16px;">
         HOME / LEARN / <span style="color: var(--color-cyber-cyan);"><?php echo esc_html( strtoupper( $breadcrumb_current ) ); ?></span>
@@ -268,9 +292,10 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
 
 <?php elseif ( 'resource' === $layout ) : ?>
   <!-- Resource Split Hero Layout (Pages 21, 22, 23 Checklists) -->
-  <section class="resource-hero-wrap wp-block-inspect wp-pattern-inspect" 
+  <section class="resource-hero-wrap wp-block-inspect wp-pattern-inspect<?php echo $has_custom_bg_media ? ' has-hero-bg-media' : ''; ?>" 
            data-wp-block="wp:group {align:'full', backgroundColor:'midnight'}" 
            data-wp-pattern="secure-centric/resource-split-hero">
+    <?php if ( $has_custom_bg_media ) { sc_render_hero_bg_media( $bg_media_type, $video_url, $poster_url, $image_url, $overlay_opacity ); } ?>
     <div class="site-container">
       <div class="resource-hero-grid">
         <div class="resource-hero-left">
@@ -377,10 +402,11 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
 
 <?php elseif ( 'center' === $layout ) : ?>
   <!-- Center Layout (About Us) -->
-  <section class="section-midnight py-section text-center wp-block-inspect wp-pattern-inspect" 
+  <section class="section-midnight py-section text-center wp-block-inspect wp-pattern-inspect<?php echo $has_custom_bg_media ? ' has-hero-bg-media' : ''; ?>" 
            data-wp-block="wp:group {align:'full', backgroundColor:'midnight'}" 
            data-wp-pattern="secure-centric/hero-center"
            style="text-align: center; border-bottom: 1px solid var(--color-dark-line); position: relative; overflow: hidden;">
+    <?php if ( $has_custom_bg_media ) { sc_render_hero_bg_media( $bg_media_type, $video_url, $poster_url, $image_url, $overlay_opacity ); } ?>
     <div class="site-container" style="position: relative; z-index: 2; max-width: 860px; margin: 0 auto;">
       <?php if ( ! empty( $eyebrow ) ) : ?>
       <span class="section-eyebrow dark" style="justify-content: center;"><?php echo esc_html( $eyebrow ); ?></span>
@@ -400,10 +426,11 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
 
 <?php elseif ( 'service' === $layout ) : ?>
   <!-- Service Layout with 6-Phase Strip & Deliverable Chips (Page 2) -->
-  <section class="section-midnight py-section wp-block-inspect wp-pattern-inspect" 
+  <section class="section-midnight py-section wp-block-inspect wp-pattern-inspect<?php echo $has_custom_bg_media ? ' has-hero-bg-media' : ''; ?>" 
            data-wp-block="wp:group {align:'full', backgroundColor:'midnight'}" 
            data-wp-pattern="secure-centric/hero-service-phases" 
            style="border-bottom: 1px solid var(--color-dark-line); position: relative;">
+    <?php if ( $has_custom_bg_media ) { sc_render_hero_bg_media( $bg_media_type, $video_url, $poster_url, $image_url, $overlay_opacity ); } ?>
     <div class="site-container">
       <div style="font-size: 0.75rem; color: var(--color-slate); font-family: var(--font-mono); margin-bottom: 16px;">
         HOME / SERVICES / <span style="color: var(--color-cyber-cyan);"><?php echo esc_html( strtoupper( $breadcrumb_current ) ); ?></span>
@@ -455,10 +482,11 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
 
 <?php elseif ( 'icp' === $layout ) : ?>
   <!-- ICP Layout with Situation Selector Tiles (Page 3) -->
-  <section class="section-midnight py-section wp-block-inspect wp-pattern-inspect" 
+  <section class="section-midnight py-section wp-block-inspect wp-pattern-inspect<?php echo $has_custom_bg_media ? ' has-hero-bg-media' : ''; ?>" 
            data-wp-block="wp:group {align:'full', backgroundColor:'midnight'}" 
            data-wp-pattern="secure-centric/hero-icp-tiles"
            style="border-bottom: 1px solid var(--color-dark-line);">
+    <?php if ( $has_custom_bg_media ) { sc_render_hero_bg_media( $bg_media_type, $video_url, $poster_url, $image_url, $overlay_opacity ); } ?>
     <div class="site-container">
       <?php if ( ! empty( $breadcrumb_current ) ) : ?>
       <div style="font-size: 0.75rem; color: var(--color-slate); font-family: var(--font-mono); margin-bottom: 16px;">
@@ -584,10 +612,11 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
 
 <?php elseif ( 'split' === $layout ) : ?>
   <!-- Split Layout with Right-Hand Contact Form / Advisor Card (Services & Advisory Pages) -->
-  <section class="section-midnight py-section wp-block-inspect wp-pattern-inspect" 
+  <section class="section-midnight py-section wp-block-inspect wp-pattern-inspect<?php echo $has_custom_bg_media ? ' has-hero-bg-media' : ''; ?>" 
            data-wp-block="wp:group {align:'full', backgroundColor:'midnight'}" 
            data-wp-pattern="secure-centric/hero-split-stage"
            style="border-bottom: 1px solid var(--color-dark-line); position: relative;">
+    <?php if ( $has_custom_bg_media ) { sc_render_hero_bg_media( $bg_media_type, $video_url, $poster_url, $image_url, $overlay_opacity ); } ?>
     <div class="site-container">
       <?php if ( ! empty( $breadcrumb_current ) ) : ?>
       <div style="font-size: 0.75rem; color: var(--color-slate); font-family: var(--font-mono); margin-bottom: 16px;">
@@ -697,10 +726,11 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
 
 <?php elseif ( 'contact' === $layout ) : ?>
   <!-- Contact Hero Layout -->
-  <section class="section-midnight py-section wp-block-inspect wp-pattern-inspect" 
+  <section class="section-midnight py-section wp-block-inspect wp-pattern-inspect<?php echo $has_custom_bg_media ? ' has-hero-bg-media' : ''; ?>" 
            data-wp-block="wp:cover {align:'full', backgroundColor:'midnight'}" 
            data-wp-pattern="secure-centric/contact-hero"
            style="border-bottom: 1px solid var(--color-dark-line); position: relative; text-align: center;">
+    <?php if ( $has_custom_bg_media ) { sc_render_hero_bg_media( $bg_media_type, $video_url, $poster_url, $image_url, $overlay_opacity ); } ?>
     <div class="site-container">
       <div style="max-width: 860px; margin: 0 auto; text-align: center;">
         <?php if ( ! empty( $eyebrow ) ) : ?>
@@ -726,10 +756,11 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
 
 <?php elseif ( 'cui-session' === $layout || 'landing' === $layout ) : ?>
   <!-- Free CUI Identification Session Hero Layout -->
-  <section class="resource-hero-wrap wp-block-inspect wp-pattern-inspect" 
+  <section class="resource-hero-wrap wp-block-inspect wp-pattern-inspect<?php echo $has_custom_bg_media ? ' has-hero-bg-media' : ''; ?>" 
            data-wp-block="wp:group {align:'full', backgroundColor:'midnight'}" 
            data-wp-pattern="secure-centric/hero-cui-session"
            id="book-session">
+    <?php if ( $has_custom_bg_media ) { sc_render_hero_bg_media( $bg_media_type, $video_url, $poster_url, $image_url, $overlay_opacity ); } ?>
     <div class="site-container">
       <div class="resource-hero-grid">
         <div class="resource-hero-left">
@@ -815,16 +846,9 @@ $overlay_opacity = isset( $attributes['bgOverlayOpacity'] ) ? ( (float) $attribu
 <?php else : ?>
   <!-- Home Layout -->
   <section class="hero-home-wrap wp-block-inspect wp-pattern-inspect" data-wp-block="wp:cover {align:'full', backgroundColor:'midnight'}" data-wp-pattern="secure-centric/hero-home">
-    <div class="hero-video-bg-container" aria-hidden="true">
-      <?php if ( 'image' === $bg_media_type && ! empty( $image_url ) ) : ?>
-        <img class="hero-video-bg hero-image-bg" src="<?php echo esc_url( $image_url ); ?>" alt="" style="object-fit: cover; width: 100%; height: 100%; position: absolute; top: 0; left: 0;" />
-      <?php else : ?>
-        <video class="hero-video-bg" autoplay muted loop playsinline webkit-playsinline preload="auto" poster="<?php echo esc_url( $poster_url ); ?>" src="<?php echo esc_url( $video_url ); ?>">
-          <source src="<?php echo esc_url( $video_url ); ?>" type="video/mp4">
-        </video>
-      <?php endif; ?>
-      <div class="hero-video-overlay" style="background: rgba(6, 11, 36, <?php echo esc_attr( $overlay_opacity ); ?>);"></div>
-    </div>
+    <?php if ( 'none' !== $bg_media_type ) : ?>
+      <?php sc_render_hero_bg_media( $bg_media_type, $video_url, $poster_url, $image_url, $overlay_opacity ); ?>
+    <?php endif; ?>
     <div class="site-container" style="position: relative; z-index: 2;">
       <div class="hero-home-grid">
         <div class="hero-home-content">

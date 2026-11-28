@@ -1016,25 +1016,32 @@
           )
         );
 
-        // Panel 1: Hero Background Media (for Home layout)
-        if (isHomeLayout) {
-          panels.push(
-            el(
-              PanelBody,
-              { title: 'Hero Background Media & Video', initialOpen: false },
-              el(SelectControl, {
-                label: 'Background Media Format',
-                value: bgType,
-                options: [
-                  { label: 'Video Background (MP4 / WebM)', value: 'video' },
-                  { label: 'Static Image Background', value: 'image' }
-                ],
-                onChange: function (val) { setAttributes({ bgMediaType: val }); }
-              }),
-              bgType === 'video' ? el(Fragment, {},
-                el('p', { style: { fontSize: '12px', color: '#64748B', margin: '8px 0 12px', lineHeight: 1.5 } },
-                  'By default, the defense concept MP4 video loops smoothly in the background. You can upload your own custom video file or poster image below.'
-                ),
+        // Panel 1: Hero Background Media & Video (available across all hero layouts)
+        panels.push(
+          el(
+            PanelBody,
+            { title: 'Hero Background Media & Video', initialOpen: false },
+            el(SelectControl, {
+              label: 'Background Media Format',
+              value: bgType,
+              options: isHomeLayout ? [
+                { label: 'Video Background (MP4 / WebM)', value: 'video' },
+                { label: 'Static Image Background', value: 'image' },
+                { label: 'None (Solid Dark Background)', value: 'none' }
+              ] : [
+                { label: 'Video Background (Custom MP4 / WebM)', value: 'video' },
+                { label: 'Use Default Concept Video', value: 'default-video' },
+                { label: 'Static Image Background', value: 'image' },
+                { label: 'None (Default Dark Background)', value: 'none' }
+              ],
+              onChange: function (val) { setAttributes({ bgMediaType: val }); }
+            }),
+            (bgType === 'video' || bgType === 'default-video') ? el(Fragment, {},
+              el('p', { style: { fontSize: '12px', color: '#64748B', margin: '8px 0 12px', lineHeight: 1.5 } },
+                isHomeLayout || bgType === 'default-video'
+                  ? 'The defense concept MP4 video loops smoothly in the background. You can upload your own custom video file or poster image below.'
+                  : 'Upload a custom MP4/WebM video below (or choose "Use Default Concept Video" above) to display a looping video background.'
+              ),
                 el('div', {
                   style: {
                     background: '#F8FAFC',
@@ -1122,7 +1129,7 @@
                     }, 'Reset to Default') : null
                   )
                 )
-              ) : el(Fragment, {},
+              ) : (bgType === 'image' ? el(Fragment, {},
                 el('p', { style: { fontSize: '12px', color: '#64748B', margin: '8px 0 12px', lineHeight: 1.5 } },
                   'Upload a high-resolution defense photo, facility walkthrough image, or pattern texture to replace the video.'
                 ),
@@ -1169,8 +1176,8 @@
                     }, 'Clear Image') : null
                   )
                 )
-              ),
-              el(RangeControl, {
+              ) : null),
+              bgType !== 'none' ? el(RangeControl, {
                 label: 'Dark Overlay Darkness (%)',
                 value: attributes.bgOverlayOpacity !== undefined ? attributes.bgOverlayOpacity : 70,
                 min: 0,
@@ -1178,10 +1185,9 @@
                 step: 5,
                 help: 'Controls darkness of dark tint over the background media to guarantee maximum text legibility.',
                 onChange: function (val) { setAttributes({ bgOverlayOpacity: val }); }
-              })
+              }) : null
             )
           );
-        }
 
         // Panel 2: Header & Main Headline
         panels.push(
