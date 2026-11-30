@@ -865,6 +865,9 @@
           };
 
           const allPanels = config.panels ? config.panels.map(function (panel, pIdx) {
+            if (typeof panel.condition === 'function' && !panel.condition(attributes)) {
+              return null;
+            }
             return el(
               PanelBody,
               {
@@ -3509,8 +3512,52 @@
           ]
         },
         {
+          title: 'Left Card (2-Column Mode)',
+          initialOpen: true,
+          condition: function (attrs) {
+            var t = (attrs.title || '').toLowerCase();
+            return attrs.layout === '2-col' || t.indexOf('cannot do') !== -1 || t.indexOf('versus your msp') !== -1 || t.indexOf('versus msp') !== -1 || t.indexOf('division of responsibilities') !== -1;
+          },
+          fields: [
+            { name: 'leftBadge', label: 'Left Card Badge (Optional)', default: '' },
+            { name: 'leftTitle', label: 'Left Card Title', default: 'What Secure-Centric Does' },
+            { name: 'leftDesc', label: 'Left Card Description', type: 'textarea', default: 'We lead compliance governance, boundary scoping, document authorship, and assessor defense.' },
+            { name: 'leftPoints', label: 'Left Card Bullet Points', type: 'repeater' }
+          ]
+        },
+        {
+          title: 'Right Card (2-Column Mode)',
+          initialOpen: true,
+          condition: function (attrs) {
+            var t = (attrs.title || '').toLowerCase();
+            return attrs.layout === '2-col' || t.indexOf('cannot do') !== -1 || t.indexOf('versus your msp') !== -1 || t.indexOf('versus msp') !== -1 || t.indexOf('division of responsibilities') !== -1;
+          },
+          fields: [
+            { name: 'rightBadge', label: 'Right Card Badge (Optional)', default: '' },
+            { name: 'rightTitle', label: 'Right Card Title', default: 'What Your MSP / Internal IT Does' },
+            { name: 'rightDesc', label: 'Right Card Description', type: 'textarea', default: 'Your IT team implements physical and digital configurations to satisfy our technical requirements.' },
+            { name: 'rightPoints', label: 'Right Card Bullet Points', type: 'repeater' },
+            { name: 'rightNote', label: 'Right Card Bottom Note (Optional)', default: '' }
+          ]
+        },
+        {
+          title: 'Bottom Notice Banner (2-Column Mode)',
+          initialOpen: false,
+          condition: function (attrs) {
+            var t = (attrs.title || '').toLowerCase();
+            return attrs.layout === '2-col' || t.indexOf('cannot do') !== -1 || t.indexOf('versus your msp') !== -1 || t.indexOf('versus msp') !== -1 || t.indexOf('division of responsibilities') !== -1;
+          },
+          fields: [
+            { name: 'bottomNotice', label: 'Notice Text (Optional)', type: 'textarea', default: '' }
+          ]
+        },
+        {
           title: 'Option 1 / Box 1',
           initialOpen: false,
+          condition: function (attrs) {
+            var t = (attrs.title || '').toLowerCase();
+            return !(attrs.layout === '2-col' || t.indexOf('cannot do') !== -1 || t.indexOf('versus your msp') !== -1 || t.indexOf('versus msp') !== -1 || t.indexOf('division of responsibilities') !== -1);
+          },
           fields: [
             { name: 'opt1Badge', label: 'Badge', default: 'Option 1' },
             { name: 'opt1Title', label: 'Title', default: 'DIY / In-House IT' },
@@ -3522,6 +3569,10 @@
         {
           title: 'Option 2 / Box 2',
           initialOpen: false,
+          condition: function (attrs) {
+            var t = (attrs.title || '').toLowerCase();
+            return !(attrs.layout === '2-col' || t.indexOf('cannot do') !== -1 || t.indexOf('versus your msp') !== -1 || t.indexOf('versus msp') !== -1 || t.indexOf('division of responsibilities') !== -1);
+          },
           fields: [
             { name: 'opt2Badge', label: 'Badge', default: 'Option 2' },
             { name: 'opt2Title', label: 'Title', default: 'Generic Managed MSP' },
@@ -3533,6 +3584,10 @@
         {
           title: 'Option 3 / Box 3',
           initialOpen: false,
+          condition: function (attrs) {
+            var t = (attrs.title || '').toLowerCase();
+            return !(attrs.layout === '2-col' || t.indexOf('cannot do') !== -1 || t.indexOf('versus your msp') !== -1 || t.indexOf('versus msp') !== -1 || t.indexOf('division of responsibilities') !== -1);
+          },
           fields: [
             { name: 'opt3Badge', label: 'Badge', default: 'Option 3: Secure-Centric' },
             { name: 'opt3Title', label: 'Title', default: 'Independent RPO Advisory' },

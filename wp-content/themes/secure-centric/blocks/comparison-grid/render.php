@@ -63,6 +63,12 @@ if ( '2-col' === $layout ) :
     $right_badge = ! empty( $attributes['rightBadge'] ) ? $attributes['rightBadge'] : ( false !== stripos( $right_title, 'not' ) ? 'NOT RECOMMENDED' : 'OPERATIONAL EXECUTION' );
     $is_fit_card = ( false !== stripos( $right_title, 'not' ) || false !== stripos( $right_badge, 'not' ) );
 
+    $default_right_note    = $is_fit_card ? 'Have questions about your situation? We are happy to clarify.' : '🤝 We collaborate directly with your MSP or internal IT';
+    $has_explicit_rnote    = array_key_exists( 'rightNote', $attributes ) && '' !== (string) $attributes['rightNote'];
+    $right_note            = $has_explicit_rnote ? trim( (string) $attributes['rightNote'] ) : ( ( array_key_exists( 'rightNote', $attributes ) && isset( $attributes['rightNote'] ) && '' === $attributes['rightNote'] && ! empty( $attributes['leftTitle'] ) ) ? $default_right_note : $default_right_note );
+    $default_bottom_notice = '⚖️ Crucial Cyber AB Role Separation: By Department of War regulation, an RPO advises, your MSP configures, and an independent C3PAO assesses. We never assess companies we advise, guaranteeing 100% conflict-free compliance and audit objectivity.';
+    $bottom_notice         = ! empty( $attributes['bottomNotice'] ) ? trim( (string) $attributes['bottomNotice'] ) : $default_bottom_notice;
+
     if ( function_exists( 'sc_clean_text' ) ) {
         $left_title  = sc_clean_text( $left_title );
         $left_desc   = sc_clean_text( $left_desc );
@@ -179,11 +185,11 @@ if ( '2-col' === $layout ) :
             <div style="margin-top: 28px;">
               <?php if ( $is_fit_card ) : ?>
                 <div class="card-soft-blue" style="padding: 12px; font-size: 0.8125rem; text-align: center; color: var(--color-navy); font-weight: 600; background: #F8FAFC; border: 1px dashed var(--color-border);">
-                  Have questions about your situation? We are happy to clarify.
+                  <?php echo esc_html( $right_note ); ?>
                 </div>
               <?php else : ?>
                 <div class="card-soft-blue" style="padding: 12px; font-size: 0.8125rem; text-align: center; color: var(--color-navy); font-weight: 600;">
-                  🤝 We collaborate directly with your MSP or internal IT
+                  <?php echo esc_html( $right_note ); ?>
                 </div>
               <?php endif; ?>
             </div>
@@ -194,7 +200,7 @@ if ( '2-col' === $layout ) :
         <!-- Bottom Notice -->
         <div class="card-soft-blue" style="margin-top: 32px; padding: 18px 24px; border-left: 4px solid var(--color-electric-blue);">
           <p style="font-size: 0.875rem; color: var(--color-navy); line-height: 1.5; margin: 0;">
-            <b>⚖️ Crucial Cyber AB Role Separation:</b> By Department of War regulation, an RPO advises, your MSP configures, and an independent C3PAO assesses. We never assess companies we advise, guaranteeing 100% conflict-free compliance and audit objectivity.
+            <?php echo esc_html( $bottom_notice ); ?>
           </p>
         </div>
       </div>

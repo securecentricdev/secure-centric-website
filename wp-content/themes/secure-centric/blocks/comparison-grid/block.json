@@ -47,6 +47,10 @@
       "type": "string",
       "default": "What Secure-Centric Does"
     },
+    "leftBadge": {
+      "type": "string",
+      "default": ""
+    },
     "leftDesc": {
       "type": "string",
       "default": "We lead compliance governance, boundary scoping, document authorship, and assessor defense."
@@ -59,6 +63,10 @@
       "type": "string",
       "default": "What Your MSP / Internal IT Does"
     },
+    "rightBadge": {
+      "type": "string",
+      "default": ""
+    },
     "rightDesc": {
       "type": "string",
       "default": "Your IT team implements physical and digital configurations to satisfy our technical requirements."
@@ -66,6 +74,14 @@
     "rightPoints": {
       "type": "string",
       "default": "[\"Implements technical IT changes (MFA, firewalls, server patching, endpoint agents)\",\"Deploys hardware tokens, encrypted laptops, and network access switches\",\"Manages daily user ticketing, desktop support, and password resets\",\"Maintains daily backup retention and system uptime monitoring\",\"Executes configuration instructions derived from our RPO advisory plan\"]"
+    },
+    "rightNote": {
+      "type": "string",
+      "default": ""
+    },
+    "bottomNotice": {
+      "type": "string",
+      "default": ""
     },
     "opt1Badge": {
       "type": "string",
