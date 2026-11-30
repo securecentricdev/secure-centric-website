@@ -10,8 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $display_mode = ! empty( $attributes['displayMode'] ) ? $attributes['displayMode'] : 'carousel';
-$eyebrow = isset( $attributes['eyebrow'] ) ? trim( str_replace( array( 'U0026', 'u0026' ), '&', $attributes['eyebrow'] ) ) : '// CLIENT TESTIMONIALS';
+$eyebrow      = isset( $attributes['eyebrow'] ) ? trim( str_replace( array( 'U0026', 'u0026' ), '&', $attributes['eyebrow'] ) ) : '// CLIENT TESTIMONIALS';
 $title        = ! empty( $attributes['title'] ) ? $attributes['title'] : 'What Defense Contractors Say About Working With Us';
+$show_numbers = ! isset( $attributes['showNumbers'] ) || ! empty( $attributes['showNumbers'] );
 
 $default_reviews = array(
     array(
@@ -88,7 +89,7 @@ if ( empty( $reviews ) ) {
 }
 
 if ( ! function_exists( 'sc_render_testimonial_card' ) ) {
-    function sc_render_testimonial_card( $rev, $index ) {
+    function sc_render_testimonial_card( $rev, $index, $show_numbers = true ) {
         ob_start();
         ?>
         <div class="testimonial-card" data-index="<?php echo esc_attr( $index ); ?>">
@@ -98,7 +99,7 @@ if ( ! function_exists( 'sc_render_testimonial_card' ) ) {
                 <path d="M4.583 17.321C3.553 16.227 3 15 3 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.324 1.533-4.2 3.659-4.382 5.068.558-.293 1.258-.387 1.954-.263 1.637.29 2.766 1.678 2.628 3.322-.14 1.666-1.558 2.946-3.238 2.871a3.468 3.468 0 0 1-2.302-.878zM15.583 17.321C14.553 16.227 14 15 14 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.324 1.533-4.2 3.659-4.382 5.068.558-.293 1.258-.387 1.954-.263 1.637.29 2.766 1.678 2.628 3.322-.14 1.666-1.558 2.946-3.238 2.871a3.468 3.468 0 0 1-2.302-.878z"/>
               </svg>
             </span>
-            <?php if ( ! empty( $rev['num'] ) ) : ?>
+            <?php if ( $show_numbers && ! empty( $rev['num'] ) ) : ?>
               <span class="testimonial-num"><?php echo esc_html( $rev['num'] ); ?></span>
             <?php endif; ?>
           </div>
@@ -153,7 +154,7 @@ if ( ! function_exists( 'sc_render_testimonial_card' ) ) {
       </div>
       <div class="testimonials-static-grid">
         <?php foreach ( $reviews as $idx => $rev ) : ?>
-          <?php echo sc_render_testimonial_card( $rev, $idx ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+          <?php echo sc_render_testimonial_card( $rev, $idx, $show_numbers ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
         <?php endforeach; ?>
       </div>
     </div>
@@ -193,7 +194,7 @@ if ( ! function_exists( 'sc_render_testimonial_card' ) ) {
           // Repeat 3 times to allow smooth continuous infinite stepping
           for ( $cycle = 0; $cycle < 3; $cycle++ ) {
               foreach ( $reviews as $idx => $rev ) {
-                  echo sc_render_testimonial_card( $rev, $idx + ( $cycle * $count ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                  echo sc_render_testimonial_card( $rev, $idx + ( $cycle * $count ), $show_numbers ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
               }
           }
           ?>

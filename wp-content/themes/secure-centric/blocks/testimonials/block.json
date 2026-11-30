@@ -36,6 +36,10 @@
       "type": "number",
       "default": 4500
     },
+    "showNumbers": {
+      "type": "boolean",
+      "default": true
+    },
     "testimonialsData": {
       "type": "string",
       "default": ""

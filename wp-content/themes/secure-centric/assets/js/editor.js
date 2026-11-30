@@ -2576,7 +2576,17 @@
               label: 'Headline',
               value: attributes.title !== undefined ? attributes.title : 'What Defense Contractors Say About Working With Us',
               onChange: function (val) { setAttributes({ title: val }); }
-            })
+            }),
+            ToggleControl ? el(ToggleControl, {
+              label: 'Show Card Numbers (01, 02...)',
+              checked: attributes.showNumbers !== undefined ? !!attributes.showNumbers : true,
+              help: 'Show or hide the number badge in the top-right corner of each testimonial card.',
+              onChange: function (val) { setAttributes({ showNumbers: !!val }); }
+            }) : (CheckboxControl ? el(CheckboxControl, {
+              label: 'Show Card Numbers (01, 02...)',
+              checked: attributes.showNumbers !== undefined ? !!attributes.showNumbers : true,
+              onChange: function (val) { setAttributes({ showNumbers: !!val }); }
+            }) : null)
           ),
           el(
             PanelBody,
