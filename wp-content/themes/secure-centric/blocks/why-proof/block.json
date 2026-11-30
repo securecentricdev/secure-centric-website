@@ -72,6 +72,10 @@
       "type": "string",
       "default": "\ud83d\udee1\ufe0f"
     },
+    "card1IconImage": {
+      "type": "string",
+      "default": ""
+    },
     "card2Title": {
       "type": "string",
       "default": "Exclusive CMMC & NIST Focus"
@@ -83,6 +87,10 @@
     "card2Icon": {
       "type": "string",
       "default": "\ud83c\udfaf"
+    },
+    "card2IconImage": {
+      "type": "string",
+      "default": ""
     },
     "card3Title": {
       "type": "string",
@@ -96,6 +104,10 @@
       "type": "string",
       "default": "\ud83c\udfed"
     },
+    "card3IconImage": {
+      "type": "string",
+      "default": ""
+    },
     "card4Title": {
       "type": "string",
       "default": "Independent & Scope-Shrinking Advisory"
@@ -107,6 +119,10 @@
     "card4Icon": {
       "type": "string",
       "default": "\ud83d\udcd0"
+    },
+    "card4IconImage": {
+      "type": "string",
+      "default": ""
     },
     "badge1Text": {
       "type": "string",

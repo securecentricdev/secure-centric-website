@@ -926,6 +926,51 @@
                       setAttributes(upd);
                     }
                   });
+                } else if (field.type === 'media') {
+                  const MediaUploadComp = (wp.blockEditor && wp.blockEditor.MediaUpload) || (wp.editor && wp.editor.MediaUpload);
+                  return el('div', {
+                    key: 'field-' + field.name + '-' + fIdx,
+                    style: { marginBottom: '14px', padding: '10px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '6px' }
+                  },
+                    el('div', { style: { fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', color: '#1E293B', marginBottom: '8px' } }, fieldLabel),
+                    val ? el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' } },
+                      el('img', { src: val, alt: fieldLabel, style: { width: '36px', height: '36px', objectFit: 'contain', borderRadius: '4px', border: '1px solid #CBD5E1', background: '#fff', padding: '2px' } }),
+                      el('span', { style: { fontSize: '11px', color: '#059669' } }, '✓ Custom icon active')
+                    ) : null,
+                    el(TextControl, {
+                      value: val,
+                      placeholder: 'https://... (or upload below)',
+                      onChange: function (newVal) {
+                        const upd = {};
+                        upd[field.name] = newVal;
+                        setAttributes(upd);
+                      }
+                    }),
+                    el('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
+                      MediaUploadComp ? el(MediaUploadComp, {
+                        onSelect: function (media) {
+                          if (media && media.url) {
+                            const upd = {};
+                            upd[field.name] = media.url;
+                            setAttributes(upd);
+                          }
+                        },
+                        allowedTypes: ['image'],
+                        render: function (obj) {
+                          return el(Button, { isSecondary: true, isSmall: true, onClick: obj.open }, val ? 'Change Image' : 'Upload from Media');
+                        }
+                      }) : null,
+                      val ? el(Button, {
+                        isDestructive: true,
+                        isSmall: true,
+                        onClick: function () {
+                          const upd = {};
+                          upd[field.name] = '';
+                          setAttributes(upd);
+                        }
+                      }, 'Clear') : null
+                    )
+                  );
                 } else if (field.type === 'checkbox') {
                   return CheckboxControl ? el(CheckboxControl, {
                     key: 'field-' + field.name + '-' + fIdx,
@@ -2693,7 +2738,8 @@
           title: 'Reason Card 1',
           initialOpen: false,
           fields: [
-            { name: 'card1Icon', label: 'Icon', default: '🛡️' },
+            { name: 'card1IconImage', label: 'Icon Image (Optional — overrides emoji)', type: 'media', default: '' },
+            { name: 'card1Icon', label: 'Fallback Emoji / Text Icon', default: '🛡️' },
             { name: 'card1Title', label: 'Title', default: 'Cyber AB Authorized RPO' },
             { name: 'card1Text', label: 'Description', type: 'textarea', default: 'Formally credentialed by the Cyber AB (RPO #3942) with certified Registered Practitioners (RPs) leading every client engagement on site.' }
           ]
@@ -2702,7 +2748,8 @@
           title: 'Reason Card 2',
           initialOpen: false,
           fields: [
-            { name: 'card2Icon', label: 'Icon', default: '🎯' },
+            { name: 'card2IconImage', label: 'Icon Image (Optional — overrides emoji)', type: 'media', default: '' },
+            { name: 'card2Icon', label: 'Fallback Emoji / Text Icon', default: '🎯' },
             { name: 'card2Title', label: 'Title', default: 'Exclusive CMMC & NIST Focus' },
             { name: 'card2Text', label: 'Description', type: 'textarea', default: 'We do not sell generic IT services or managed antivirus. Our sole specialization is defense cybersecurity compliance and C3PAO audit readiness.' }
           ]
@@ -2711,7 +2758,8 @@
           title: 'Reason Card 3',
           initialOpen: false,
           fields: [
-            { name: 'card3Icon', label: 'Icon', default: '🏭' },
+            { name: 'card3IconImage', label: 'Icon Image (Optional — overrides emoji)', type: 'media', default: '' },
+            { name: 'card3Icon', label: 'Fallback Emoji / Text Icon', default: '🏭' },
             { name: 'card3Title', label: 'Title', default: 'On-Site Physical & Technical Walkthrough' },
             { name: 'card3Text', label: 'Description', type: 'textarea', default: 'We walk your facilities, shop floors, and secure server rooms to physically map CUI flows and isolate enclave boundaries.' }
           ]
@@ -2720,7 +2768,8 @@
           title: 'Reason Card 4',
           initialOpen: false,
           fields: [
-            { name: 'card4Icon', label: 'Icon', default: '📐' },
+            { name: 'card4IconImage', label: 'Icon Image (Optional — overrides emoji)', type: 'media', default: '' },
+            { name: 'card4Icon', label: 'Fallback Emoji / Text Icon', default: '📐' },
             { name: 'card4Title', label: 'Title', default: 'Independent & Scope-Shrinking Advisory' },
             { name: 'card4Text', label: 'Description', type: 'textarea', default: 'We provide vendor-neutral advisory to shrink your assessment scope, saving tens of thousands in hardware, software, and audit fees.' }
           ]
