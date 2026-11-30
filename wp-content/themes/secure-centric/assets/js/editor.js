@@ -184,9 +184,36 @@
       );
     }
 
+    function renderBlockIdPanel(attributes, setAttributes) {
+      if (!attributes || !setAttributes) return null;
+
+      const rawId = attributes.blockId || '';
+      const cleanPreview = rawId.replace(/^#+/, '').trim().replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+
+      return el(
+        PanelBody,
+        {
+          key: 'panel-block-anchor-id',
+          title: 'Section ID / Anchor Link' + (cleanPreview ? ' • #' + cleanPreview : ''),
+          initialOpen: false
+        },
+        el(TextControl, {
+          label: 'Section ID (HTML Anchor)',
+          value: rawId,
+          placeholder: 'e.g. pricing, cmmc-steps, contact-form',
+          help: cleanPreview
+            ? 'Link directly to this section using: #' + cleanPreview
+            : 'Enter a unique ID (no spaces). Clicking a URL ending in #' + (cleanPreview || 'your-id') + ' will scroll straight here.',
+          onChange: function (val) {
+            setAttributes({ blockId: val });
+          }
+        })
+      );
+    }
+
     /**
      * Intercept registerBlockType for all custom blocks to guarantee
-     * Block Spacing InspectorControls panel is attached to all custom blocks
+     * Block Spacing & Section ID InspectorControls panels are attached to all custom blocks
      */
     function registerBlockType(name, settings) {
       if (name && name.startsWith('secure-centric/')) {
@@ -200,7 +227,8 @@
               el(
                 InspectorControls,
                 {},
-                renderBlockSpacingPanel(props.attributes, props.setAttributes)
+                renderBlockSpacingPanel(props.attributes, props.setAttributes),
+                renderBlockIdPanel(props.attributes, props.setAttributes)
               )
             );
           };
@@ -210,7 +238,7 @@
     }
 
     /**
-     * Higher-order component to inject Block Spacing panel into InspectorControls for non-custom blocks
+     * Higher-order component to inject Block Spacing & Section ID panels into InspectorControls for non-custom blocks
      */
     if (wp.compose && wp.compose.createHigherOrderComponent && wp.hooks && wp.hooks.addFilter) {
       const withBlockSpacing = wp.compose.createHigherOrderComponent(function (BlockEdit) {
@@ -226,7 +254,8 @@
             props.isSelected ? el(
               InspectorControls,
               {},
-              renderBlockSpacingPanel(props.attributes, props.setAttributes)
+              renderBlockSpacingPanel(props.attributes, props.setAttributes),
+              renderBlockIdPanel(props.attributes, props.setAttributes)
             ) : null
           );
         };
@@ -897,6 +926,51 @@
                       setAttributes(upd);
                     }
                   });
+                } else if (field.type === 'media') {
+                  const MediaUploadComp = (wp.blockEditor && wp.blockEditor.MediaUpload) || (wp.editor && wp.editor.MediaUpload);
+                  return el('div', {
+                    key: 'field-' + field.name + '-' + fIdx,
+                    style: { marginBottom: '14px', padding: '10px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '6px' }
+                  },
+                    el('div', { style: { fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', color: '#1E293B', marginBottom: '8px' } }, fieldLabel),
+                    val ? el('div', { style: { display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' } },
+                      el('img', { src: val, alt: fieldLabel, style: { width: '36px', height: '36px', objectFit: 'contain', borderRadius: '4px', border: '1px solid #CBD5E1', background: '#fff', padding: '2px' } }),
+                      el('span', { style: { fontSize: '11px', color: '#059669' } }, '✓ Custom icon active')
+                    ) : null,
+                    el(TextControl, {
+                      value: val,
+                      placeholder: 'https://... (or upload below)',
+                      onChange: function (newVal) {
+                        const upd = {};
+                        upd[field.name] = newVal;
+                        setAttributes(upd);
+                      }
+                    }),
+                    el('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
+                      MediaUploadComp ? el(MediaUploadComp, {
+                        onSelect: function (media) {
+                          if (media && media.url) {
+                            const upd = {};
+                            upd[field.name] = media.url;
+                            setAttributes(upd);
+                          }
+                        },
+                        allowedTypes: ['image'],
+                        render: function (obj) {
+                          return el(Button, { isSecondary: true, isSmall: true, onClick: obj.open }, val ? 'Change Image' : 'Upload from Media');
+                        }
+                      }) : null,
+                      val ? el(Button, {
+                        isDestructive: true,
+                        isSmall: true,
+                        onClick: function () {
+                          const upd = {};
+                          upd[field.name] = '';
+                          setAttributes(upd);
+                        }
+                      }, 'Clear') : null
+                    )
+                  );
                 } else if (field.type === 'checkbox') {
                   return CheckboxControl ? el(CheckboxControl, {
                     key: 'field-' + field.name + '-' + fIdx,
@@ -1712,12 +1786,23 @@
                   onChange: function (val) { setAttributes({ primaryBtnUrl: val }); }
                 }),
                 el(SelectControl, {
-                  label: 'Select Forminator Form (Optional override)',
+                  label: 'Form Type / Source',
                   value: attributes.formId !== undefined && attributes.formId !== '' ? String(attributes.formId) : '',
-                  options: [ { label: '-- Use Built-in 3-Field Booking Form --', value: '' } ].concat(getForminatorOptions().filter(function(o){ return o.value !== ''; })),
-                  help: 'By default, the built-in 3-field booking form (Name, Email, Company) is displayed and directs to your booking link.',
+                  options: [
+                    { label: '-- Use Built-in 3-Field Booking Form --', value: '' },
+                    { label: 'Custom Embed Code (HTML / Iframe)', value: 'embed' }
+                  ].concat(getForminatorOptions().filter(function(o){ return o.value !== ''; })),
+                  help: 'Choose the built-in 3-field form, a Forminator form, or "Custom Embed Code" to paste an iframe/script embed.',
                   onChange: function (val) { setAttributes({ formId: val }); }
-                })
+                }),
+                attributes.formId === 'embed' ? el(TextareaControl, {
+                  label: 'Embed Code (HTML / Iframe / Script)',
+                  value: attributes.formEmbedCode !== undefined ? attributes.formEmbedCode : '',
+                  rows: 8,
+                  placeholder: '<iframe src="https://api.leadconnectorhq.com/widget/form/..." ...></iframe>\n<script src="https://link.msgsndr.com/js/form_embed.js"></script>',
+                  help: 'Paste your full HTML/iframe/script embed code here.',
+                  onChange: function (val) { setAttributes({ formEmbedCode: val }); }
+                }) : null
               ) : el(SelectControl, {
                 label: 'Select Forminator Download Form',
                 value: attributes.formId !== undefined && attributes.formId !== '' ? String(attributes.formId) : '102',
@@ -2491,7 +2576,17 @@
               label: 'Headline',
               value: attributes.title !== undefined ? attributes.title : 'What Defense Contractors Say About Working With Us',
               onChange: function (val) { setAttributes({ title: val }); }
-            })
+            }),
+            ToggleControl ? el(ToggleControl, {
+              label: 'Show Card Numbers (01, 02...)',
+              checked: attributes.showNumbers !== undefined ? !!attributes.showNumbers : true,
+              help: 'Show or hide the number badge in the top-right corner of each testimonial card.',
+              onChange: function (val) { setAttributes({ showNumbers: !!val }); }
+            }) : (CheckboxControl ? el(CheckboxControl, {
+              label: 'Show Card Numbers (01, 02...)',
+              checked: attributes.showNumbers !== undefined ? !!attributes.showNumbers : true,
+              onChange: function (val) { setAttributes({ showNumbers: !!val }); }
+            }) : null)
           ),
           el(
             PanelBody,
@@ -2653,7 +2748,8 @@
           title: 'Reason Card 1',
           initialOpen: false,
           fields: [
-            { name: 'card1Icon', label: 'Icon', default: '🛡️' },
+            { name: 'card1IconImage', label: 'Icon Image (Optional — overrides emoji)', type: 'media', default: '' },
+            { name: 'card1Icon', label: 'Fallback Emoji / Text Icon', default: '🛡️' },
             { name: 'card1Title', label: 'Title', default: 'Cyber AB Authorized RPO' },
             { name: 'card1Text', label: 'Description', type: 'textarea', default: 'Formally credentialed by the Cyber AB (RPO #3942) with certified Registered Practitioners (RPs) leading every client engagement on site.' }
           ]
@@ -2662,7 +2758,8 @@
           title: 'Reason Card 2',
           initialOpen: false,
           fields: [
-            { name: 'card2Icon', label: 'Icon', default: '🎯' },
+            { name: 'card2IconImage', label: 'Icon Image (Optional — overrides emoji)', type: 'media', default: '' },
+            { name: 'card2Icon', label: 'Fallback Emoji / Text Icon', default: '🎯' },
             { name: 'card2Title', label: 'Title', default: 'Exclusive CMMC & NIST Focus' },
             { name: 'card2Text', label: 'Description', type: 'textarea', default: 'We do not sell generic IT services or managed antivirus. Our sole specialization is defense cybersecurity compliance and C3PAO audit readiness.' }
           ]
@@ -2671,7 +2768,8 @@
           title: 'Reason Card 3',
           initialOpen: false,
           fields: [
-            { name: 'card3Icon', label: 'Icon', default: '🏭' },
+            { name: 'card3IconImage', label: 'Icon Image (Optional — overrides emoji)', type: 'media', default: '' },
+            { name: 'card3Icon', label: 'Fallback Emoji / Text Icon', default: '🏭' },
             { name: 'card3Title', label: 'Title', default: 'On-Site Physical & Technical Walkthrough' },
             { name: 'card3Text', label: 'Description', type: 'textarea', default: 'We walk your facilities, shop floors, and secure server rooms to physically map CUI flows and isolate enclave boundaries.' }
           ]
@@ -2680,7 +2778,8 @@
           title: 'Reason Card 4',
           initialOpen: false,
           fields: [
-            { name: 'card4Icon', label: 'Icon', default: '📐' },
+            { name: 'card4IconImage', label: 'Icon Image (Optional — overrides emoji)', type: 'media', default: '' },
+            { name: 'card4Icon', label: 'Fallback Emoji / Text Icon', default: '📐' },
             { name: 'card4Title', label: 'Title', default: 'Independent & Scope-Shrinking Advisory' },
             { name: 'card4Text', label: 'Description', type: 'textarea', default: 'We provide vendor-neutral advisory to shrink your assessment scope, saving tens of thousands in hardware, software, and audit fees.' }
           ]
@@ -2907,10 +3006,38 @@
                 }),
                 el(TextControl, {
                   label: 'Button / CTA Text (Optional)',
-                  placeholder: 'e.g. See your readiness report now',
+                  placeholder: 'e.g. Download Checklist',
                   value: c.cta || c.ctaText || '',
                   onChange: function (v) { updateCardItem(idx, { cta: v, ctaText: v }); }
-                })
+                }),
+                el(TextControl, {
+                  label: 'Background Image URL (Optional — uses gradient if empty)',
+                  placeholder: 'https://...',
+                  value: c.bgImage || c.imageUrl || '',
+                  onChange: function (v) { updateCardItem(idx, { bgImage: v, imageUrl: v }); }
+                }),
+                (wp.blockEditor && wp.blockEditor.MediaUpload) || (wp.editor && wp.editor.MediaUpload)
+                  ? el((wp.blockEditor && wp.blockEditor.MediaUpload) || (wp.editor && wp.editor.MediaUpload), {
+                      onSelect: function (media) {
+                        if (media && media.url) {
+                          updateCardItem(idx, { bgImage: media.url, imageUrl: media.url });
+                        }
+                      },
+                      allowedTypes: ['image'],
+                      render: function (obj) {
+                        return el('div', { style: { display: 'flex', gap: '8px', marginTop: '-6px', marginBottom: '6px' } },
+                          el(Button, { isSecondary: true, isSmall: true, onClick: obj.open },
+                            (c.bgImage || c.imageUrl) ? 'Change Background Image' : 'Select Background Image'
+                          ),
+                          (c.bgImage || c.imageUrl) ? el(Button, {
+                            isDestructive: true,
+                            isSmall: true,
+                            onClick: function () { updateCardItem(idx, { bgImage: '', imageUrl: '' }); }
+                          }, 'Clear Image') : null
+                        );
+                      }
+                    })
+                  : null
               );
             }),
             el(Button, {

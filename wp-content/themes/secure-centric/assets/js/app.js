@@ -3213,6 +3213,7 @@
 
   function initTestimonialsCarousel() {
     if (testimonialsStepTimer) {
+      cancelAnimationFrame(testimonialsStepTimer);
       clearInterval(testimonialsStepTimer);
       testimonialsStepTimer = null;
     }
@@ -3234,11 +3235,16 @@
     if (cards.length === 0) return;
 
     const dots = Array.from(section.querySelectorAll('.testimonial-dot'));
-    const totalOriginal = dots.length > 0 ? dots.length : 5;
+    const totalOriginal = dots.length > 0 ? dots.length : Math.max(1, Math.floor(cards.length / 3));
 
-    // Reset styles
     track.style.animation = 'none';
+    track.style.transition = 'none';
     track.classList.remove('is-running');
+
+    let scrollOffset = 0;
+    let lastTimestamp = 0;
+    let currentCenterIdx = -1;
+    const speedPxPerSec = 42; // Smooth continuous wiz.io-style marquee glide
 
     function updateCardLayout() {
       const containerWidth = container.clientWidth;
@@ -3265,97 +3271,72 @@
       return step > 0 ? step : cards[0].offsetWidth + 24;
     }
 
-    function updateActiveStates() {
-      const visibleCount = window.innerWidth >= 992 ? 3 : (window.innerWidth >= 640 ? 2 : 1);
-      const centerOffset = visibleCount === 3 ? 1 : 0;
-      const centerIdx = testimonialsCurrentIndex + centerOffset;
-
-      cards.forEach((card, idx) => {
-        if (idx === centerIdx) {
-          card.classList.add('is-center');
-        } else {
-          card.classList.remove('is-center');
-        }
-      });
-
-      const realCenter = centerIdx % totalOriginal;
-      dots.forEach((dot, dIdx) => {
-        dot.classList.toggle('is-active', dIdx === realCenter);
-      });
-    }
-
-    function moveTo(index, smooth) {
-      testimonialsCurrentIndex = index;
+    function updateCenterCardByPosition() {
       const stepWidth = getStepWidth();
-      track.style.transition = smooth ? 'transform 0.6s cubic-bezier(0.25, 1, 0.5, 1)' : 'none';
-      track.style.transform = `translateX(-${testimonialsCurrentIndex * stepWidth}px)`;
-      updateActiveStates();
-    }
+      if (!stepWidth) return;
+      const containerWidth = container.clientWidth;
+      const centerViewportOffset = scrollOffset + (containerWidth / 2);
+      const cardWidth = cards[0].offsetWidth || stepWidth;
+      const closestIdx = Math.max(0, Math.min(cards.length - 1, Math.round((centerViewportOffset - (cardWidth / 2)) / stepWidth)));
 
-    function nextStep() {
-      if (isTestimonialsTransitioning) return;
-      isTestimonialsTransitioning = true;
-      testimonialsCurrentIndex++;
-      moveTo(testimonialsCurrentIndex, true);
-    }
-
-    function prevStep() {
-      if (isTestimonialsTransitioning) return;
-      isTestimonialsTransitioning = true;
-      if (testimonialsCurrentIndex <= 0) {
-        testimonialsCurrentIndex = totalOriginal;
-        moveTo(testimonialsCurrentIndex, false);
-        void track.offsetWidth;
+      if (closestIdx !== currentCenterIdx) {
+        currentCenterIdx = closestIdx;
+        cards.forEach((card, idx) => {
+          card.classList.toggle('is-center', idx === closestIdx);
+        });
+        const realCenter = closestIdx % totalOriginal;
+        dots.forEach((dot, dIdx) => {
+          dot.classList.toggle('is-active', dIdx === realCenter);
+        });
       }
-      testimonialsCurrentIndex--;
-      moveTo(testimonialsCurrentIndex, true);
     }
 
-    track.ontransitionend = function() {
-      isTestimonialsTransitioning = false;
-      if (testimonialsCurrentIndex >= totalOriginal) {
-        testimonialsCurrentIndex = testimonialsCurrentIndex % totalOriginal;
-        moveTo(testimonialsCurrentIndex, false);
-      }
-    };
-
-    function startTimer() {
-      stopTimer();
-      const delayAttr = container.getAttribute('data-hold-delay');
-      const delay = delayAttr ? parseInt(delayAttr, 10) : 4500;
-      testimonialsStepTimer = setInterval(() => {
-        if (!isTestimonialsPaused && isTestimonialsInView && document.visibilityState === 'visible') {
-          nextStep();
+    function applyTransform() {
+      const stepWidth = getStepWidth();
+      const cycleWidth = stepWidth * totalOriginal;
+      if (cycleWidth > 0) {
+        while (scrollOffset >= cycleWidth) {
+          scrollOffset -= cycleWidth;
         }
-      }, delay);
-    }
-
-    function stopTimer() {
-      if (testimonialsStepTimer) {
-        clearInterval(testimonialsStepTimer);
-        testimonialsStepTimer = null;
+        while (scrollOffset < 0) {
+          scrollOffset += cycleWidth;
+        }
       }
+      track.style.transform = `translate3d(-${scrollOffset.toFixed(2)}px, 0, 0)`;
+      updateCenterCardByPosition();
     }
 
-    // Hover & touch pause
-    container.onmouseenter = function() { isTestimonialsPaused = true; };
-    container.onmouseleave = function() { isTestimonialsPaused = false; };
-    container.ontouchstart = function() { isTestimonialsPaused = true; };
-    container.ontouchend = function() { isTestimonialsPaused = false; };
+    function tick(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
 
-    // Navigation buttons
+      if (!isTestimonialsPaused && isTestimonialsInView && document.visibilityState === 'visible') {
+        scrollOffset += speedPxPerSec * dt;
+        applyTransform();
+      }
+      testimonialsStepTimer = requestAnimationFrame(tick);
+    }
+
+    // Hover & touch pause for comfortable reading
+    container.onmouseenter = function() { isTestimonialsPaused = true; };
+    container.onmouseleave = function() { isTestimonialsPaused = false; lastTimestamp = 0; };
+    container.ontouchstart = function() { isTestimonialsPaused = true; };
+    container.ontouchend = function() { isTestimonialsPaused = false; lastTimestamp = 0; };
+
+    // Navigation buttons nudge by one card width smoothly
     const prevBtn = section.querySelector('.testimonial-nav-btn.prev');
     const nextBtn = section.querySelector('.testimonial-nav-btn.next');
     if (prevBtn) {
       prevBtn.onclick = function() {
-        prevStep();
-        startTimer();
+        scrollOffset -= getStepWidth();
+        applyTransform();
       };
     }
     if (nextBtn) {
       nextBtn.onclick = function() {
-        nextStep();
-        startTimer();
+        scrollOffset += getStepWidth();
+        applyTransform();
       };
     }
 
@@ -3366,8 +3347,8 @@
         const centerOffset = visibleCount === 3 ? 1 : 0;
         let targetIndex = dIdx - centerOffset;
         if (targetIndex < 0) targetIndex += totalOriginal;
-        moveTo(targetIndex, true);
-        startTimer();
+        scrollOffset = targetIndex * getStepWidth();
+        applyTransform();
       };
     });
 
@@ -3377,7 +3358,7 @@
     }
     testimonialsResizeHandler = function() {
       updateCardLayout();
-      moveTo(testimonialsCurrentIndex, false);
+      applyTransform();
     };
     window.addEventListener('resize', testimonialsResizeHandler);
 
@@ -3387,15 +3368,16 @@
       testimonialsObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
           isTestimonialsInView = entry.isIntersecting;
+          if (entry.isIntersecting) lastTimestamp = 0;
         });
-      }, { threshold: 0.15 });
+      }, { threshold: 0.1 });
       testimonialsObserver.observe(section);
     }
 
-    // Initialize layout and position
+    // Initialize layout and start continuous marquee
     updateCardLayout();
-    moveTo(0, false);
-    startTimer();
+    applyTransform();
+    testimonialsStepTimer = requestAnimationFrame(tick);
   }
 
   // Window scroll listener for both Roadmap and Testimonials focus detection

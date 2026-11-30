@@ -40,11 +40,13 @@ $cards = array(
         'title' => ! empty( $attributes['card3Title'] ) ? $attributes['card3Title'] : ( ! empty( $attributes['card2Title'] ) ? $attributes['card2Title'] : 'On-Site Guidance' ),
         'text'  => ! empty( $attributes['card3Text'] ) ? $attributes['card3Text'] : ( ! empty( $attributes['card2Text'] ) ? $attributes['card2Text'] : 'Every engagement starts with a site visit. We examine your environment, review CUI handling practices, and verify how security controls operate.' ),
         'icon'  => ! empty( $attributes['card3Icon'] ) ? $attributes['card3Icon'] : '🏭',
+        'image' => ! empty( $attributes['card3IconImage'] ) ? trim( (string) $attributes['card3IconImage'] ) : '',
     ),
     2 => array(
         'title' => ! empty( $attributes['card1Title'] ) ? $attributes['card1Title'] : '1 Dedicated Focus',
         'text'  => ! empty( $attributes['card1Text'] ) ? $attributes['card1Text'] : 'CMMC and NIST SP 800-171. Nothing else.',
         'icon'  => ! empty( $attributes['card1Icon'] ) ? $attributes['card1Icon'] : '🛡️',
+        'image' => ! empty( $attributes['card1IconImage'] ) ? trim( (string) $attributes['card1IconImage'] ) : '',
     ),
 );
 
@@ -88,7 +90,13 @@ $badge_note = ! empty( $attributes['badgeNote'] ) ? $attributes['badgeNote'] : '
       <div class="why-cards-grid">
         <?php foreach ( $cards as $c ) : ?>
           <div class="card-white" style="display: flex; flex-direction: column; justify-content: center; gap: 8px;">
-            <div class="card-icon-box" style="width: 38px; height: 38px; font-size: 1.15rem; border-radius: 8px; background: var(--color-soft-blue); color: var(--color-electric-blue); display: flex; align-items: center; justify-content: center;"><?php echo esc_html( $c['icon'] ); ?></div>
+            <div class="card-icon-box" style="width: 38px; height: 38px; font-size: 1.15rem; border-radius: 8px; background: var(--color-soft-blue); color: var(--color-electric-blue); display: flex; align-items: center; justify-content: center; overflow: hidden;">
+              <?php if ( ! empty( $c['image'] ) ) : ?>
+                <img src="<?php echo esc_url( $c['image'] ); ?>" alt="<?php echo esc_attr( $c['title'] ); ?>" style="width: 24px; height: 24px; object-fit: contain; display: block;" />
+              <?php else : ?>
+                <?php echo esc_html( $c['icon'] ); ?>
+              <?php endif; ?>
+            </div>
             <h4 style="font-size: 1.125rem; font-weight: 700; margin: 4px 0 0; color: var(--color-navy);"><?php echo esc_html( $c['title'] ); ?></h4>
             <p style="font-size: 0.9375rem; color: var(--color-body-text); line-height: 1.55; margin: 0;"><?php echo esc_html( $c['text'] ); ?></p>
           </div>

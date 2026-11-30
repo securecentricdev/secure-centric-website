@@ -147,7 +147,38 @@ endif;
       <p style="color: var(--color-body-text); font-size: 1.05rem;"><?php echo esc_html( $subtitle ); ?></p>
     </div>
     <div class="bullets-grid">
-      <?php foreach ( $bullets as $b ) : ?>
+      <?php
+      if ( ! function_exists( 'sc_get_bullet_svg_icon' ) ) {
+          function sc_get_bullet_svg_icon( $title_str, $idx ) {
+              $t = strtolower( (string) $title_str );
+              if ( false !== strpos( $t, 'contractor' ) || false !== strpos( $t, 'factory' ) || false !== strpos( $t, 'manufactur' ) ) {
+                  return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M17 18h1"></path><path d="M12 18h1"></path><path d="M7 18h1"></path></svg>';
+              }
+              if ( false !== strpos( $t, 'owner' ) || false !== strpos( $t, 'executive' ) || false !== strpos( $t, 'business' ) || false !== strpos( $t, 'budget' ) || false !== strpos( $t, 'cost' ) ) {
+                  return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>';
+              }
+              if ( false !== strpos( $t, 'it ' ) || false !== strpos( $t, 'manager' ) || false !== strpos( $t, 'server' ) || false !== strpos( $t, 'enclave' ) || false !== strpos( $t, 'network' ) || false !== strpos( $t, 'isolation' ) ) {
+                  return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="8" rx="2"></rect><rect x="2" y="13" width="20" height="8" rx="2"></rect><line x1="6" y1="7" x2="6.01" y2="7"></line><line x1="6" y1="17" x2="6.01" y2="17"></line></svg>';
+              }
+              if ( false !== strpos( $t, 'msp' ) || false !== strpos( $t, 'partner' ) || false !== strpos( $t, 'flow' ) || false !== strpos( $t, 'scoping' ) || false !== strpos( $t, 'boundary' ) ) {
+                  return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="5" rx="1"></rect><rect x="3" y="16" width="6" height="5" rx="1"></rect><rect x="15" y="16" width="6" height="5" rx="1"></rect><path d="M12 8v4"></path><path d="M6 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"></path></svg>';
+              }
+              if ( false !== strpos( $t, 'compliance' ) || false !== strpos( $t, 'ssp' ) || false !== strpos( $t, 'poa' ) || false !== strpos( $t, 'policy' ) || false !== strpos( $t, 'document' ) || false !== strpos( $t, 'score' ) || false !== strpos( $t, 'evidence' ) || false !== strpos( $t, 'sprs' ) ) {
+                  return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>';
+              }
+              if ( false !== strpos( $t, 'supplier' ) || false !== strpos( $t, 'supply' ) || false !== strpos( $t, 'vendor' ) || false !== strpos( $t, 'prime' ) ) {
+                  return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>';
+              }
+              $fallbacks = array(
+                  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>',
+                  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>',
+                  '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>',
+              );
+              return $fallbacks[ $idx % count( $fallbacks ) ];
+          }
+      }
+      ?>
+      <?php foreach ( $bullets as $idx => $b ) : ?>
         <?php
         $b_title = '';
         $b_desc  = '';
@@ -159,13 +190,13 @@ endif;
         }
         ?>
         <div class="bullet-card">
-          <div class="bullet-icon-wrap">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          <div class="bullet-icon-wrap" aria-hidden="true">
+            <?php echo sc_get_bullet_svg_icon( $b_title, $idx ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
           </div>
-          <div>
-            <h4 style="margin-bottom: 8px; color: var(--color-navy); font-size: 1.1rem;"><?php echo esc_html( $b_title ); ?></h4>
+          <div class="bullet-card-body">
+            <h4><?php echo esc_html( $b_title ); ?></h4>
             <?php if ( ! empty( $b_desc ) ) : ?>
-              <p style="color: var(--color-body-text); font-size: 0.9375rem; line-height: 1.6; margin: 0;"><?php echo esc_html( $b_desc ); ?></p>
+              <p><?php echo esc_html( $b_desc ); ?></p>
             <?php endif; ?>
           </div>
         </div>

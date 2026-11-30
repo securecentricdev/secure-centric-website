@@ -804,11 +804,30 @@ if ( ! function_exists( 'sc_render_hero_bg_media' ) ) {
 
         <div class="resource-hero-right">
           <div class="resource-hero-card-form" id="contact-form-container">
-            <span class="badge-chip accent" style="font-size: 0.6875rem; font-weight: 700; margin-bottom: 10px; display: inline-block;">STEP 1 OF 2</span>
-            <h3 style="margin-bottom: 16px; font-size: 1.35rem; color: var(--color-navy);"><?php echo esc_html( ! empty( $attributes['quizTitle'] ) ? $attributes['quizTitle'] : 'Book your free CUI identification session' ); ?></h3>
+            <?php
+            $cui_form_id    = isset( $attributes['formId'] ) ? (string) $attributes['formId'] : '';
+            $cui_embed_code = isset( $attributes['formEmbedCode'] ) ? trim( (string) $attributes['formEmbedCode'] ) : '';
+            $cui_quiz_title = array_key_exists( 'quizTitle', $attributes ) ? trim( (string) $attributes['quizTitle'] ) : 'Book your free CUI identification session';
+            ?>
+            <?php if ( 'embed' !== $cui_form_id ) : ?>
+              <span class="badge-chip accent" style="font-size: 0.6875rem; font-weight: 700; margin-bottom: 10px; display: inline-block;">STEP 1 OF 2</span>
+            <?php endif; ?>
+            <?php if ( '' !== $cui_quiz_title ) : ?>
+              <h3 style="margin-bottom: 16px; font-size: 1.35rem; color: var(--color-navy);"><?php echo esc_html( $cui_quiz_title ); ?></h3>
+            <?php endif; ?>
 
-            <?php if ( ! empty( $attributes['formId'] ) && shortcode_exists( 'forminator_form' ) ) : ?>
-              <?php echo do_shortcode( '[forminator_form id="' . esc_attr( $attributes['formId'] ) . '"]' ); ?>
+            <?php if ( 'embed' === $cui_form_id && '' !== $cui_embed_code ) : ?>
+              <div class="sc-hero-embed-wrap" style="width: 100%; min-height: 540px;">
+                <?php
+                if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+                    echo '<div style="padding:24px;border:1px dashed #94A3B8;border-radius:8px;background:#F8FAFC;text-align:center;color:#475569;font-size:13px;">Custom Embed Form Active (renders live on frontend)</div>';
+                } else {
+                    echo $cui_embed_code; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                }
+                ?>
+              </div>
+            <?php elseif ( ! empty( $cui_form_id ) && 'embed' !== $cui_form_id && shortcode_exists( 'forminator_form' ) ) : ?>
+              <?php echo do_shortcode( '[forminator_form id="' . esc_attr( $cui_form_id ) . '"]' ); ?>
             <?php else : ?>
             <form id="cui-session-booking-form" action="<?php echo esc_url( $primary_btn_url ); ?>" method="GET">
               <div class="form-group" style="margin-bottom: 14px;">
@@ -871,18 +890,24 @@ if ( ! function_exists( 'sc_render_hero_bg_media' ) ) {
             <span class="hero-subtext" style="font-size: 0.8125rem; color: var(--color-slate); font-family: var(--font-mono);"><?php echo esc_html( $sub_text ); ?></span>
           </div>
           <div class="hero-topic-cards">
-            <a href="<?php echo esc_url( $topic1_url ); ?>" class="hero-topic-card">
-              <b><?php echo esc_html( $topic1_title ); ?> &rarr;</b>
-              <span><?php echo esc_html( $topic1_desc ); ?></span>
-            </a>
-            <a href="<?php echo esc_url( $topic2_url ); ?>" class="hero-topic-card">
-              <b><?php echo esc_html( $topic2_title ); ?> &rarr;</b>
-              <span><?php echo esc_html( $topic2_desc ); ?></span>
-            </a>
-            <a href="<?php echo esc_url( $topic3_url ); ?>" class="hero-topic-card">
-              <b><?php echo esc_html( $topic3_title ); ?> &rarr;</b>
-              <span><?php echo esc_html( $topic3_desc ); ?></span>
-            </a>
+            <?php if ( ! empty( $topic1_title ) ) : ?>
+              <a href="<?php echo esc_url( $topic1_url ); ?>" class="hero-topic-card">
+                <b><?php echo esc_html( $topic1_title ); ?></b>
+                <span class="hero-topic-arrow" aria-hidden="true">&#8599;</span>
+              </a>
+            <?php endif; ?>
+            <?php if ( ! empty( $topic2_title ) ) : ?>
+              <a href="<?php echo esc_url( $topic2_url ); ?>" class="hero-topic-card">
+                <b><?php echo esc_html( $topic2_title ); ?></b>
+                <span class="hero-topic-arrow" aria-hidden="true">&#8599;</span>
+              </a>
+            <?php endif; ?>
+            <?php if ( ! empty( $topic3_title ) ) : ?>
+              <a href="<?php echo esc_url( $topic3_url ); ?>" class="hero-topic-card">
+                <b><?php echo esc_html( $topic3_title ); ?></b>
+                <span class="hero-topic-arrow" aria-hidden="true">&#8599;</span>
+              </a>
+            <?php endif; ?>
           </div>
         </div>
         <div class="hero-readiness-card cui-magnet-card">

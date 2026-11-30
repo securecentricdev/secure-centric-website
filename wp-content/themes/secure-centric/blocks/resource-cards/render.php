@@ -196,28 +196,46 @@ if ( function_exists( 'sc_clean_text' ) ) {
     <div id="<?php echo esc_attr( $grid_id ); ?>" class="sc-resource-cards-grid">
       <?php foreach ( $cards as $res ) : ?>
         <?php
-        $card_title = is_array( $res ) ? ( ! empty( $res['title'] ) ? $res['title'] : '' ) : (string) $res;
-        $card_desc  = is_array( $res ) ? ( ! empty( $res['desc'] ) ? $res['desc'] : ( ! empty( $res['text'] ) ? $res['text'] : '' ) ) : '';
-        $card_link  = is_array( $res ) ? ( ! empty( $res['link'] ) ? $res['link'] : ( ! empty( $res['url'] ) ? $res['url'] : '' ) ) : '';
-        $card_icon  = ( is_array( $res ) && ! empty( $res['icon'] ) && false === strpos( $res['icon'], 'u00' ) ) ? trim( (string) $res['icon'] ) : '';
+        $card_title    = is_array( $res ) ? ( ! empty( $res['title'] ) ? $res['title'] : '' ) : (string) $res;
+        $card_desc     = is_array( $res ) ? ( ! empty( $res['desc'] ) ? $res['desc'] : ( ! empty( $res['text'] ) ? $res['text'] : '' ) ) : '';
+        $card_link     = is_array( $res ) ? ( ! empty( $res['link'] ) ? $res['link'] : ( ! empty( $res['url'] ) ? $res['url'] : '' ) ) : '';
+        $card_icon     = ( is_array( $res ) && ! empty( $res['icon'] ) && false === strpos( $res['icon'], 'u00' ) ) ? trim( (string) $res['icon'] ) : '';
+        $card_bg_image = is_array( $res ) ? ( ! empty( $res['bgImage'] ) ? trim( (string) $res['bgImage'] ) : ( ! empty( $res['imageUrl'] ) ? trim( (string) $res['imageUrl'] ) : '' ) ) : '';
+        $card_cta_raw  = is_array( $res ) ? ( ! empty( $res['cta'] ) ? $res['cta'] : ( ! empty( $res['ctaText'] ) ? $res['ctaText'] : ( ! empty( $res['linkText'] ) ? $res['linkText'] : ( ! empty( $res['btnText'] ) ? $res['btnText'] : 'Explore Resource' ) ) ) ) : 'Explore Resource';
+        $card_cta      = trim( str_replace( array( '→', '&rarr;' ), '', (string) $card_cta_raw ) );
+        $has_link      = ( '' !== $card_link && '#' !== $card_link );
+        $card_tag      = $has_link ? 'a' : 'div';
+        $bg_style      = '' !== $card_bg_image
+            ? 'background-image: url(\'' . esc_url( $card_bg_image ) . '\'); background-size: cover; background-position: center;'
+            : '';
         ?>
-        <div class="<?php echo $is_dark ? 'card-dark' : 'card-white'; ?>" style="display: flex; flex-direction: column; <?php echo $is_dark ? 'background-color: #0B1437; border: 1.5px solid var(--color-dark-outline); padding: 24px;' : 'padding: 24px;'; ?>">
-          <?php if ( ! empty( $card_icon ) && 'none' !== strtolower( $card_icon ) ) : ?>
-            <div class="card-icon-box" style="margin-bottom: 12px; font-size: 1.25rem; <?php echo $is_dark ? 'background: rgba(0, 212, 255, 0.12); color: var(--color-cyber-cyan);' : ''; ?>"><?php echo esc_html( $card_icon ); ?></div>
-          <?php endif; ?>
-          <h4 style="font-size: 1.15rem; margin-bottom: 8px; <?php echo $is_dark ? 'color: var(--color-white);' : 'color: var(--color-navy);'; ?>"><?php echo esc_html( $card_title ); ?></h4>
-          <?php if ( ! empty( $card_desc ) ) : ?>
-          <p style="<?php echo $is_dark ? 'color: var(--color-text-on-dark);' : 'color: var(--color-body-text);'; ?> font-size: 0.9375rem; margin: 0 0 16px; flex-grow: 1; line-height: 1.55;">
-            <?php echo esc_html( $card_desc ); ?>
-          </p>
-          <?php endif; ?>
-          <?php
-          $card_cta = ! empty( $res['cta'] ) ? $res['cta'] : ( ! empty( $res['ctaText'] ) ? $res['ctaText'] : ( ! empty( $res['linkText'] ) ? $res['linkText'] : ( ! empty( $res['btnText'] ) ? $res['btnText'] : 'Explore Resource →' ) ) );
-          ?>
-          <?php if ( ! empty( $card_link ) && '#' !== $card_link ) : ?>
-            <a href="<?php echo esc_url( $card_link ); ?>" class="text-link <?php echo $is_dark ? 'on-dark' : ''; ?>" style="font-weight: 700; margin-top: auto;"><?php echo esc_html( $card_cta ); ?></a>
-          <?php endif; ?>
-        </div>
+        <<?php echo $card_tag; ?> class="sc-s1-card<?php echo '' !== $card_bg_image ? ' has-bg-image' : ''; ?>"<?php echo $has_link ? ' href="' . esc_url( $card_link ) . '"' : ''; ?><?php echo '' !== $bg_style ? ' style="' . esc_attr( $bg_style ) . '"' : ''; ?>>
+          <div class="sc-s1-card-top">
+            <?php if ( ! empty( $card_icon ) && 'none' !== strtolower( $card_icon ) ) : ?>
+              <span class="sc-s1-card-icon" aria-hidden="true"><?php echo esc_html( $card_icon ); ?></span>
+            <?php endif; ?>
+          </div>
+          <div class="sc-s1-card-box">
+            <?php if ( '' !== $card_title ) : ?>
+              <h4 class="sc-s1-card-title"><?php echo esc_html( $card_title ); ?></h4>
+            <?php endif; ?>
+            <div class="sc-s1-card-bottom">
+              <?php if ( '' !== $card_desc ) : ?>
+                <p class="sc-s1-card-desc"><?php echo esc_html( $card_desc ); ?></p>
+              <?php endif; ?>
+              <?php if ( $has_link ) : ?>
+                <span class="sc-s1-card-btn" aria-label="<?php echo esc_attr( $card_cta ); ?>">
+                  <span class="sc-s1-btn-label"><?php echo esc_html( $card_cta ); ?></span>
+                  <span class="sc-s1-btn-arrow" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                  </span>
+                </span>
+              <?php endif; ?>
+            </div>
+          </div>
+        </<?php echo $card_tag; ?>>
       <?php endforeach; ?>
     </div>
   </div>
