@@ -163,6 +163,16 @@ section.has-hero-bg-media > .site-container {
   z-index: 2;
 }
 
+section.has-hero-bg-media {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+section.has-hero-bg-media > .site-container {
+  position: relative;
+  z-index: 2;
+}
+
 /* Hero Readiness Check Card (Lead Magnet on right) */
 .hero-readiness-card {
   background-color: var(--color-white, #ffffff);
