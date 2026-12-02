@@ -6507,44 +6507,170 @@
       ]
     });
 
-    createBlockRegistration('secure-centric/blog-claimed-verified', {
+    registerBlockType('secure-centric/blog-claimed-verified', {
       title: 'Blog Claimed vs. Verified Comparison Table',
       icon: 'editor-table',
       category: 'custom-blocks',
-      panels: [
-        {
-          title: 'Table Headers',
-          initialOpen: true,
-          fields: [
-            { name: 'col1Header', label: 'Column 1 Header', default: 'CLAIMED (ON PAPER)' },
-            { name: 'col2Header', label: 'Column 2 Header', default: 'VERIFIED (IN PRACTICE)' }
-          ]
-        },
-        {
-          title: 'Row 1',
-          initialOpen: true,
-          fields: [
-            { name: 'row1Claim', label: 'Row 1 Claimed', default: '“All CUI stays in our enclave.”' },
-            { name: 'row1Verify', label: 'Row 1 Verified', default: 'Check where drawings land when a buyer emails them.' }
-          ]
-        },
-        {
-          title: 'Row 2',
-          initialOpen: true,
-          fields: [
-            { name: 'row2Claim', label: 'Row 2 Claimed', default: '“MFA is on for everyone.”' },
-            { name: 'row2Verify', label: 'Row 2 Verified', default: 'Check the VPN, the remote-support tool and admin logins too.' }
-          ]
-        },
-        {
-          title: 'Row 3',
-          initialOpen: true,
-          fields: [
-            { name: 'row3Claim', label: 'Row 3 Claimed', default: '“Only engineering handles CUI.”' },
-            { name: 'row3Verify', label: 'Row 3 Verified', default: 'Check purchasing, quality and shipping inboxes.' }
-          ]
+      example: {},
+      edit: function (props) {
+        const { attributes, setAttributes, isSelected, clientId } = props;
+
+        const fallbackCols = [
+          attributes.col1Header || 'CLAIMED (ON PAPER)',
+          attributes.col2Header || 'VERIFIED (IN PRACTICE)'
+        ];
+        const cols = safeParseJsonArray(attributes.colsData, fallbackCols);
+
+        const legacyRows = [];
+        for (let i = 1; i <= 4; i++) {
+          const c = attributes['row' + i + 'Claim'];
+          const v = attributes['row' + i + 'Verify'];
+          if (c || v) {
+            legacyRows.push([c || '', v || '']);
+          }
         }
-      ]
+        const defaultRows = legacyRows.length > 0 ? legacyRows : [
+          ['“All CUI stays in our enclave.”', 'Check where drawings land when a buyer emails them.'],
+          ['“MFA is on for everyone.”', 'Check the VPN, the remote-support tool and admin logins too.'],
+          ['“Only engineering handles CUI.”', 'Check purchasing, quality and shipping inboxes.']
+        ];
+        const rows = safeParseJsonArray(attributes.rowsData, defaultRows).map(function (r) {
+          if (Array.isArray(r)) return r;
+          if (r && typeof r === 'object') return [r.claim || '', r.verify || ''];
+          return [String(r || '')];
+        });
+
+        function saveTable(nextCols, nextRows) {
+          const upd = {
+            colsData: JSON.stringify(nextCols),
+            rowsData: JSON.stringify(nextRows)
+          };
+          if (nextCols[0] !== undefined) upd.col1Header = nextCols[0];
+          if (nextCols[1] !== undefined) upd.col2Header = nextCols[1];
+          setAttributes(upd);
+        }
+
+        function addColumn() {
+          const nextCols = cols.concat(['Column ' + (cols.length + 1)]);
+          const nextRows = rows.map(function (r) { return r.concat(['']); });
+          saveTable(nextCols, nextRows);
+        }
+
+        function removeColumn(cIdx) {
+          if (cols.length <= 1) return;
+          const nextCols = cols.filter(function (_, idx) { return idx !== cIdx; });
+          const nextRows = rows.map(function (r) {
+            return r.filter(function (_, idx) { return idx !== cIdx; });
+          });
+          saveTable(nextCols, nextRows);
+        }
+
+        function updateColHeader(cIdx, val) {
+          const nextCols = cols.map(function (c, idx) { return idx === cIdx ? val : c; });
+          saveTable(nextCols, rows);
+        }
+
+        function addRow() {
+          const emptyRow = cols.map(function () { return ''; });
+          saveTable(cols, rows.concat([emptyRow]));
+        }
+
+        function removeRow(rIdx) {
+          if (rows.length <= 1) return;
+          saveTable(cols, rows.filter(function (_, idx) { return idx !== rIdx; }));
+        }
+
+        function updateCell(rIdx, cIdx, val) {
+          const nextRows = rows.map(function (r, ri) {
+            if (ri !== rIdx) return r;
+            const copy = cols.map(function (_, ci) { return r[ci] !== undefined ? r[ci] : ''; });
+            copy[cIdx] = val;
+            return copy;
+          });
+          saveTable(cols, nextRows);
+        }
+
+        const blockProps = useBlockProps ? useBlockProps({
+          className: 'sc-gutenberg-block-wrapper' + (isSelected ? ' is-selected' : ''),
+          style: { position: 'relative', cursor: 'pointer' },
+          onClick: function () {
+            if (clientId && wp.data && wp.data.dispatch) {
+              wp.data.dispatch('core/block-editor').selectBlock(clientId);
+            }
+          }
+        }) : {
+          className: 'sc-gutenberg-block-wrapper' + (isSelected ? ' is-selected' : ''),
+          style: { position: 'relative', cursor: 'pointer' }
+        };
+
+        const previewElement = ServerSideRender ? el(ServerSideRender, {
+          block: 'secure-centric/blog-claimed-verified',
+          attributes: Object.assign({}, attributes, {
+            colsData: JSON.stringify(cols),
+            rowsData: JSON.stringify(rows)
+          })
+        }) : el('div', { style: { padding: '16px', border: '1px dashed #2F5BFF' } }, 'Comparison Table (' + cols.length + ' cols × ' + rows.length + ' rows)');
+
+        const inspectorControls = el(
+          InspectorControls,
+          {},
+          el(
+            PanelBody,
+            { title: 'Columns (' + cols.length + ')', initialOpen: true },
+            el('div', { style: { marginBottom: '12px' } },
+              el(Button, { isPrimary: true, isSmall: true, style: { width: '100%', justifyContent: 'center' }, onClick: addColumn }, '+ Add Column')
+            ),
+            cols.map(function (colLabel, cIdx) {
+              return el('div', {
+                key: 'col-' + cIdx,
+                style: { background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '6px', padding: '10px', marginBottom: '10px' }
+              },
+                el('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' } },
+                  el('strong', { style: { fontSize: '12px' } }, 'Column ' + (cIdx + 1)),
+                  cols.length > 1 ? el(Button, { isDestructive: true, isSmall: true, onClick: function () { removeColumn(cIdx); } }, 'Remove') : null
+                ),
+                el(TextControl, {
+                  value: colLabel,
+                  onChange: function (v) { updateColHeader(cIdx, v); }
+                })
+              );
+            })
+          ),
+          el(
+            PanelBody,
+            { title: 'Rows (' + rows.length + ')', initialOpen: true },
+            el('div', { style: { marginBottom: '12px' } },
+              el(Button, { isPrimary: true, isSmall: true, style: { width: '100%', justifyContent: 'center' }, onClick: addRow }, '+ Add Row')
+            ),
+            rows.map(function (rowArr, rIdx) {
+              return el('div', {
+                key: 'row-' + rIdx,
+                style: { background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '6px', padding: '10px', marginBottom: '12px' }
+              },
+                el('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', borderBottom: '1px solid #E2E8F0', paddingBottom: '6px' } },
+                  el('strong', { style: { fontSize: '12px' } }, 'Row ' + (rIdx + 1)),
+                  rows.length > 1 ? el(Button, { isDestructive: true, isSmall: true, onClick: function () { removeRow(rIdx); } }, 'Remove') : null
+                ),
+                cols.map(function (colLabel, cIdx) {
+                  return el(TextareaControl, {
+                    key: 'cell-' + rIdx + '-' + cIdx,
+                    label: colLabel || ('Column ' + (cIdx + 1)),
+                    rows: 2,
+                    value: rowArr[cIdx] !== undefined ? rowArr[cIdx] : '',
+                    onChange: function (v) { updateCell(rIdx, cIdx, v); }
+                  });
+                })
+              );
+            }),
+            el(Button, { isPrimary: true, isSmall: true, style: { width: '100%', justifyContent: 'center' }, onClick: addRow }, '+ Add Row')
+          )
+        );
+
+        return el(Fragment, {}, inspectorControls, el('div', blockProps, previewElement));
+      },
+      save: function () {
+        return null;
+      }
     });
 
     createBlockRegistration('secure-centric/blog-inline-cta', {
