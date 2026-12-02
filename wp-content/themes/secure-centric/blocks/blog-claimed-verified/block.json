@@ -55,6 +55,14 @@
     "row4Verify": {
       "type": "string",
       "default": ""
+    },
+    "colsData": {
+      "type": "string",
+      "default": ""
+    },
+    "rowsData": {
+      "type": "string",
+      "default": ""
     }
   },
   "render": "file:./render.php"
