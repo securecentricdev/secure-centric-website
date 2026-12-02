@@ -1188,6 +1188,9 @@ require_once get_template_directory() . '/inc/resources-helpers.php';
 // WP Admin: Deploy Staging to Live
 require_once get_template_directory() . '/inc/admin-deploy.php';
 
+// WP Admin: Clone Pages, Posts & Blogs
+require_once get_template_directory() . '/inc/admin-clone.php';
+
 /**
  * Output Favicon and Apple Touch Icons
  */
